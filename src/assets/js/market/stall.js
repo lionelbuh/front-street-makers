@@ -126,6 +126,35 @@
       s += ell(184 - 26, COUNTER_Y - 30, 10, 14, `fill="#c6d3d6" stroke="${WOOD_LT}" stroke-width="3"`) + rect(156, COUNTER_Y - 16, 4, 16, `fill="${WOOD_LT}"`);
       return s;
     },
+    accessories(c) {
+      let s = '';
+      // a board of photo magnets
+      s += rect(30, COUNTER_Y - 58, 74, 58, `rx="3" fill="#8f98a3"`);
+      const pics = ['#7fa6c9', '#c98f6a', '#8fb37a', '#d9b36a', '#b58fc4', '#e08a7a'];
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) {
+        const x = 36 + i * 22, y = COUNTER_Y - 52 + r * 26;
+        s += rect(x, y, 18, 18, 'rx="1.5" fill="#f4efe6"') + rect(x + 2, y + 2, 14, 9, `fill="${pics[r * 3 + i]}"`) + rect(x + 2, y + 11, 14, 5, 'fill="#6f8a6a" opacity=".7"');
+      }
+      // keychains hanging from a little rack
+      s += rect(116, COUNTER_Y - 54, 4, 54, `fill="${WOOD_DK}"`) + rect(116, COUNTER_Y - 54, 50, 4, `fill="${WOOD_DK}"`);
+      [128, 142, 156].forEach((x, i) => {
+        s += circ(x, COUNTER_Y - 44, 3.4, 'fill="none" stroke="#c8c8c2" stroke-width="1.6"');
+        s += rect(x - 6, COUNTER_Y - 40, 12, 12, `rx="2" fill="${['#e9c46a', c[0], '#7fa6c9'][i]}"`) + rect(x - 4, COUNTER_Y - 38, 8, 6, 'fill="#f4efe6" opacity=".8"');
+      });
+      // a card of round pins and a bottle opener
+      s += rect(176, COUNTER_Y - 40, 30, 40, 'rx="2" fill="#f4efe6"');
+      [[184, -32, '#c8423b'], [198, -32, '#3f6c8c'], [184, -18, '#e9c46a'], [198, -18, '#5c7f48']].forEach(([x, y, col]) => (s += circ(x, COUNTER_Y + y, 5, `fill="${col}" stroke="#fff" stroke-width="1.2"`)));
+      s += `<path d="M212,${COUNTER_Y - 3} l14,-16 a5,5 0 1 1 6,6 l-14,14 Z" fill="#b9bcc0" stroke="#7d8287" stroke-width="1"/>`;
+      return s;
+    },
+    accessoriesShelf(c) {
+      let s = '';
+      for (let i = 0; i < 7; i++) {
+        const x = 34 + i * 26;
+        s += rect(x, SHELF_Y - 20, 20, 20, 'rx="1.5" fill="#f4efe6"') + rect(x + 2, SHELF_Y - 18, 16, 11, `fill="${['#7fa6c9', '#c98f6a', '#8fb37a', '#d9b36a', '#b58fc4', '#e08a7a', '#9fd3e0'][i]}"`);
+      }
+      return s;
+    },
     jewelryShelf(c) {
       let s = '';
       [50, 90, 130, 170].forEach((x) => {
@@ -577,7 +606,7 @@
      blade sign with a pictogram, one per type of business. */
   const TYPE_SIGN = {
     sweets: ['SWEETS', 'sweets'], bakery: ['BAKERY', 'bread'], honey: ['PANTRY', 'jar'], candles: ['CANDLES', 'candle'],
-    soap: ['SOAP & BODY', 'soap'], jewelry: ['JEWELRY', 'ring'], ceramics: ['POTTERY', 'vase'], art: ['ART', 'palette'],
+    soap: ['SOAP & BODY', 'soap'], jewelry: ['JEWELRY', 'ring'], accessories: ['ACCESSORIES', 'keychain'], ceramics: ['POTTERY', 'vase'], art: ['ART', 'palette'],
     textiles: ['TEXTILES', 'spool'], leather: ['LEATHER & WOOD', 'bag'], plants: ['PLANTS', 'sprout'], services: ['CLASSES', 'pencil']
   };
   const INK2 = 'stroke="#3b2f25" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
@@ -592,6 +621,7 @@
     palette: `<path d="M0,-11 q12,0 12,10 q0,6 -6,6 q-3,0 -3,3 q0,4 -4,4 q-11,0 -11,-11 q0,-12 12,-12 z" fill="#e9dcc0" ${INK2}/><circle cx="-5" cy="-4" r="2.2" fill="#c8423b"/><circle cx="1" cy="-6" r="2.2" fill="#3f6c8c"/><circle cx="6" cy="-2" r="2.2" fill="#e9c46a"/><circle cx="-6" cy="3" r="2.2" fill="#5c7f48"/>`,
     spool: `<rect x="-9" y="-11" width="18" height="4" rx="1.5" fill="#b38a60" ${INK2}/><rect x="-9" y="8" width="18" height="4" rx="1.5" fill="#b38a60" ${INK2}/><rect x="-6" y="-7" width="12" height="15" fill="#c8423b" ${INK2}/><path d="M6,0 q8,2 6,9" fill="none" ${INK2}/>`,
     bag: `<path d="M-6,-6 q0,-7 6,-7 q6,0 6,7" fill="none" ${INK2}/><rect x="-11" y="-6" width="22" height="17" rx="3" fill="#9a6a3e" ${INK2}/><path d="M-11,0 h22" ${INK2}/>`,
+    keychain: `<circle cx="-5" cy="-6" r="5.5" fill="none" stroke="#b9bcc0" stroke-width="2.6"/><rect x="-3" y="-3" width="15" height="15" rx="3" fill="#e9c46a" ${INK2}/><rect x="0" y="0" width="9" height="6" fill="#7fa6c9"/>`,
     sprout: `<path d="M-8,3 h16 l-2,9 h-12 z" fill="#b8643f" ${INK2}/><path d="M0,3 v-8" ${INK2}/><path d="M0,-4 q-9,-1 -9,-8 q8,0 9,8 z M0,-6 q8,-1 9,-8 q-9,0 -9,8 z" fill="#7f9c6a" ${INK2}/>`,
     pencil: `<path d="M-9,9 l3,-8 l11,-11 l5,5 l-11,11 z" fill="#e9c46a" ${INK2}/><path d="M-9,9 l3,-8 l5,5 z" fill="#f1e6d2" ${INK2}/><path d="M5,-10 l5,5" stroke="#e86f8a" stroke-width="3"/>`
   };
