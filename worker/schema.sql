@@ -57,6 +57,23 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 CREATE INDEX IF NOT EXISTS idx_photos_business ON photos(business_id);
 
+-- Product showcase: up to 4 products per business, shown beside its chalet
+-- for a limited period (settings.showcaseDays), then the admin asks for new ones.
+CREATE TABLE IF NOT EXISTS showcase (
+  id          TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  r2_key      TEXT NOT NULL,        -- full-size photo
+  thumb_key   TEXT NOT NULL,        -- small photo for the street
+  name        TEXT NOT NULL,
+  price       TEXT NOT NULL DEFAULT '',
+  sort        INTEGER NOT NULL DEFAULT 0,
+  starts      TEXT NOT NULL,        -- YYYY-MM-DD, Temecula calendar day
+  ends        TEXT NOT NULL,        -- last day shown
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_showcase_business ON showcase(business_id);
+CREATE INDEX IF NOT EXISTS idx_showcase_ends ON showcase(ends);
+
 -- Community stories submitted by entrepreneurs; published after review.
 CREATE TABLE IF NOT EXISTS stories (
   id          TEXT PRIMARY KEY,

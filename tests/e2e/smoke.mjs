@@ -170,6 +170,38 @@ await check('apply → review → approve → listed', async () => {
   await page.context().close();
 });
 
+await check('showcase: products added in the admin appear beside the chalet and on the profile', async () => {
+  const page = await newPage();
+  await page.goto(`${base}/admin/`);
+  await page.fill('#login-password', 'demo');
+  await page.click('#login-form button[type="submit"]');
+  await page.waitForSelector('#app-list tr[data-id]');
+  await page.click('text=Sample Sourdough Co.');
+  await page.waitForSelector('#showcase-sec');
+  for (const [name, price] of [['Country loaf', '$9'], ['Focaccia', '$7']]) {
+    await page.fill('#sc_name', name);
+    await page.fill('#sc_price', price);
+    await page.setInputFiles('#sc_photo', 'src/assets/img/sponsors/meringuesuisse-balloon.jpg');
+    await page.click('#sc-add');
+    await page.waitForFunction((n) => document.querySelector('#showcase-sec').textContent.includes(n), name);
+  }
+  await page.click('.admin-tabs button[data-tab="reminders"]');
+  await page.waitForSelector('#reminder-list tr');
+  assert.match(await page.textContent('#reminder-list'), /Sample Sourdough Co\.[\s\S]*On show/);
+  await page.goto(`${base}/`);
+  await page.waitForSelector('.easel');
+  assert.match(await page.getAttribute('.easel', 'aria-label'), /Country loaf, \$9; Focaccia, \$7/);
+  await page.click('#enter');
+  await page.waitForFunction(() => document.getElementById('entrance').hidden);
+  await page.waitForTimeout(900); // the street glides a little after walking in
+  await page.locator('.easel').first().click({ force: true });
+  await page.waitForSelector('#profile[open] .showcase');
+  assert.match(await page.textContent('#profile .showcase'), /This month on Front Street[\s\S]*Country loaf[\s\S]*\$9/);
+  if (shots) await page.screenshot({ path: 'test-results/showcase.png' });
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
 await check('community: a story goes to review, then can be published', async () => {
   const page = await newPage();
   await page.goto(`${base}/community/`);

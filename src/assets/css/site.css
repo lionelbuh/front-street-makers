@@ -263,6 +263,21 @@ button { font: inherit; color: inherit; }
 .mini-bulb { fill: #fff3cf; stroke: rgba(60,50,40,.35); stroke-width: .6; }
 .lantern-glow { fill: url(#halo); opacity: var(--lights-o); }
 
+/* ---------- product easel beside a chalet: up to 4 products, one at a time ---------- */
+.easel { position: absolute; pointer-events: auto; display: flex; flex-direction: column; align-items: center; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; filter: var(--stall-filter); font-size: calc(var(--street-h) * 0.0165); -webkit-tap-highlight-color: transparent; }
+.easel-legs { position: absolute; left: 8%; right: 8%; top: 45%; bottom: 0; z-index: 0; background:
+  linear-gradient(to top right, transparent calc(50% - 2px), #5e4430 calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)) left / 50% 100% no-repeat,
+  linear-gradient(to top left, transparent calc(50% - 2px), #5e4430 calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)) right / 50% 100% no-repeat; }
+.easel-frame { position: relative; z-index: 1; width: 100%; aspect-ratio: 1; flex: none; background: #fbf8f2; border: .35em solid #8a6644; box-shadow: 0 .3em .6em rgba(0,0,0,.3), inset 0 0 0 .12em #5e4430; overflow: hidden; }
+.easel-frame img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; transition: opacity .8s; }
+.easel-frame img.on { opacity: 1; }
+.easel-tag { position: relative; z-index: 1; width: 128%; margin-top: .3em; display: flex; flex-direction: column; align-items: center; gap: .12em; padding: .3em .35em .35em; background: #2f3431; color: #f4ecd2; border: .2em solid #b38a60; border-radius: .2em; text-align: center; }
+.easel-name { font: 600 1em/1.15 var(--body); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.easel-price { font: 700 1.05em/1 var(--serif); color: #ffd27a; }
+.easel:hover .easel-frame, .easel:focus-visible .easel-frame { border-color: #b3121a; }
+.easel:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .easel-frame img { transition: none; } }
+
 /* ---------- crowd and ad carriers ---------- */
 .crowd { pointer-events: none; }
 .walker { position: absolute; left: 0; display: block; will-change: transform; filter: var(--crowd-filter); }
@@ -888,3 +903,20 @@ a { color: var(--lake); }
 @media (max-width: 560px) { .free-banner { grid-template-columns: 1fr; } }
 .website-offer { border-left: 3px solid var(--lake); background: #edf2f3; padding: 12px 16px; margin: 6px 0 18px; }
 .website-offer p { margin: 0; }
+
+/* ---------- product showcase: profile + admin ---------- */
+.showcase { margin: 18px 0 6px; padding: 14px 16px 12px; background: var(--accent-soft); border-radius: 2px; }
+.showcase h3 { font-size: 1.15rem; margin-bottom: 10px; }
+.showcase-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 12px; }
+.showcase-grid figure { margin: 0; background: var(--surface); border: 1px solid var(--line); }
+.showcase-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.showcase-grid figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; font-size: .88rem; }
+.showcase-grid figcaption strong { font-family: var(--serif); color: var(--accent); white-space: nowrap; }
+.showcase-admin { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.showcase-admin li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.showcase-admin img { width: 52px; height: 52px; object-fit: cover; border: 1px solid var(--line); }
+.showcase-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px 12px; align-items: end; }
+.tab-count { display: inline-block; min-width: 1.4em; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .75rem; text-align: center; }
+.rem-pill-ending { background: #b3121a; color: #fff; } .rem-pill-ended { background: #d98b2b; color: #fff; }
+.rem-pill-never { background: var(--stone); color: var(--ink); } .rem-pill-active { background: var(--cat-home); color: #fff; }
+.btn-small { padding: 6px 10px; font-size: .8rem; }

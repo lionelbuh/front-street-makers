@@ -22,6 +22,7 @@
       <button type="button" role="tab" data-tab="applications" aria-selected="true">Applications</button>
       <button type="button" role="tab" data-tab="rotation" aria-selected="false">Daily rotation</button>
       <button type="button" role="tab" data-tab="stories" aria-selected="false">Community stories</button>
+      <button type="button" role="tab" data-tab="reminders" aria-selected="false">Reminders <span id="reminder-count" class="tab-count" hidden></span></button>
     </div>
 
     <div class="admin-panel" data-panel="applications" role="tabpanel">
@@ -58,6 +59,15 @@
       <h2 class="admin-sub">Next 7 days</h2>
       <p class="legend"><span class="feat feat-always">always</span> <span class="feat feat-pinned">pinned</span> <span class="feat feat-new">new</span> <span class="feat feat-rotation">rotation</span></p>
       <div class="table-wrap"><table class="admin-table"><tbody id="rotation-preview"></tbody></table></div>
+    </div>
+
+    <div class="admin-panel" data-panel="reminders" role="tabpanel" hidden>
+      <p class="section-text">Each business can show up to 4 products beside its chalet. Products stay on show for the period below, then it's time to ask for new ones. The list puts first the showcases ending within <span id="remind-days">5</span> days, then the ended ones. An email summary arrives each morning when a showcase is about to end.</p>
+      <form id="showcase-days-form" class="field-row field-row--end">
+        <div class="field"><label for="showcase-days">Showcase length (days)</label><input id="showcase-days" name="showcaseDays" type="number" min="7" max="56" step="1"></div>
+        <button type="submit" class="btn btn-ghost">Save</button>
+      </form>
+      <div class="table-wrap"><table class="admin-table reminder-table"><thead><tr><th scope="col">Business</th><th scope="col">Showcase</th><th scope="col">Contact</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="reminder-list"></tbody></table></div>
     </div>
 
     <div class="admin-panel" data-panel="stories" role="tabpanel" hidden>

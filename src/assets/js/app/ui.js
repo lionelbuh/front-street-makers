@@ -63,6 +63,7 @@ export function profileHtml(b, { titleTag = 'h2', withPageLink = true } = {}) {
     </div>
     <p class="profile-summary">${esc(b.summary)}</p>
     ${b.description ? `<div class="profile-description">${esc(b.description).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('')}</div>` : ''}
+    ${showcaseHtml(b)}
     ${photosHtml}
     <dl class="facts">
       <div><dt>Where</dt><dd>${esc(b.area || b.city)}</dd></div>
@@ -71,6 +72,17 @@ export function profileHtml(b, { titleTag = 'h2', withPageLink = true } = {}) {
     ${linkHtml ? `<div class="links">${linkHtml}</div>` : ''}
     <p class="profile-note">Contact the business directly to order or book. Front Street Makers never takes orders or payments, and home addresses are never published.</p>
     ${withPageLink && !b.isDemo ? `<p><a class="section-link" href="${businessHref(b)}">Open this business's page</a></p>` : ''}`;
+}
+
+function showcaseHtml(b) {
+  const items = Array.isArray(b.showcase) ? b.showcase.slice(0, 4) : [];
+  if (!items.length) return '';
+  const until = items[0].ends ? new Date(items[0].ends + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '';
+  return `<section class="showcase" aria-labelledby="showcase-title">
+    <h3 id="showcase-title">This month on Front Street</h3>
+    <ul class="showcase-grid">${items.map((p) => `<li><figure><img src="${safeHref(p.url)}" alt="${esc(p.name)}" loading="lazy" decoding="async"><figcaption><span>${esc(p.name)}</span>${p.price ? `<strong>${esc(p.price)}</strong>` : ''}</figcaption></figure></li>`).join('')}</ul>
+    ${until ? `<p class="hint">On show until ${esc(until)}. Contact ${esc(b.name)} directly to order.</p>` : ''}
+  </section>`;
 }
 
 /* ---------------- photo viewer: every photo full size, one by one ---------------- */

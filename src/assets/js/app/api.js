@@ -7,7 +7,7 @@
  */
 import { CONFIG, DEMO_MODE } from './config.js';
 import { DEMO_BUSINESSES } from './demo-businesses.js';
-import { featuredForDate, normalizeSettings, todayInTemecula, addDays, DEFAULT_SETTINGS } from './rotation.js';
+import { featuredForDate, normalizeSettings, todayInTemecula, addDays, DEFAULT_SETTINGS, SHOWCASE_MAX, SHOWCASE_REMIND_DAYS } from './rotation.js';
 import { CATEGORIES, KIND_BY_ID, CITIES, LICENSE_OPTIONS, STATUS_IDS, initialStatus, slugify, defaultStall } from './catalog.js';
 
 export class ApiError extends Error {
@@ -62,6 +62,10 @@ const remote = {
     saveSettings: (s) => request('/api/admin/settings', { method: 'PUT', body: s, admin: true }),
     rotation: (days = 7) => request(`/api/admin/rotation?days=${days}`, { admin: true }),
     testEmail: () => request('/api/admin/test-email', { method: 'POST', admin: true }),
+    addShowcase: (id, form) => request(`/api/admin/businesses/${id}/showcase`, { method: 'POST', form, admin: true }),
+    deleteShowcase: (id, sid) => request(`/api/admin/businesses/${id}/showcase/${sid}`, { method: 'DELETE', admin: true }),
+    renewShowcase: (id) => request(`/api/admin/businesses/${id}/showcase/renew`, { method: 'POST', admin: true }),
+    reminders: () => request('/api/admin/reminders', { admin: true }),
     stories: () => request('/api/admin/stories', { admin: true }),
     updateStory: (id, status) => request(`/api/admin/stories/${id}`, { method: 'PATCH', body: { status }, admin: true }),
     photoUrl: (url) => `${url}${url.includes('?') ? '&' : '?'}t=${encodeURIComponent(adminToken())}`
@@ -130,8 +134,12 @@ function demoPublic(r) {
     city: r.city || '', area: r.area || '',
     links: { website: r.website || '', order: r.order_url || '', instagram: r.instagram || '', facebook: r.facebook || '', tiktok: r.tiktok || '', email: r.public_email || '', phone: r.public_phone || '' },
     photos: (r.photos || []).map((p) => ({ url: p.url, alt: p.alt || r.name })),
-    stall: r.stall || defaultStall(r.kind, r.id), publishedAt: r.published_at, isDemo: true
+    stall: r.stall || defaultStall(r.kind, r.id), publishedAt: r.published_at, isDemo: true,
+    showcase: activeItems(r).map((p) => ({ name: p.name, price: p.price || '', url: p.url, thumb: p.thumb, ends: p.ends }))
   };
+}
+function activeItems(r, today = todayInTemecula()) {
+  return (r.showcase || []).filter((p) => p.starts <= today && p.ends >= today);
 }
 const fieldErr = (fields) => new ApiError('Some answers need attention.', 422, fields);
 const tidyUrl = (v) => {
@@ -248,7 +256,9 @@ const demo = {
     async get(id) {
       const r = demoDb().businesses.find((b) => b.id === id);
       if (!r) throw new ApiError('Not found.', 404);
-      return { business: { ...r }, photos: r.photos || [], history: [...(r.history || [])].reverse() };
+      const today = todayInTemecula();
+      const showcase = [...(r.showcase || [])].sort((a, b) => (a.ends < b.ends ? 1 : -1)).map((p) => ({ ...p, active: p.starts <= today && p.ends >= today }));
+      return { business: { ...r }, photos: r.photos || [], showcase, history: [...(r.history || [])].reverse() };
     },
     async update(id, patch) {
       const db = demoDb();
@@ -295,6 +305,52 @@ const demo = {
       return { ok: true };
     },
     async testEmail() { return { ok: false, error: 'Demo mode: emails are only sent by the live service.' }; },
+    async addShowcase(id, form) {
+      const db = demoDb();
+      const r = db.businesses.find((b) => b.id === id);
+      const name = String(form.get('name') || '').trim().slice(0, 60), price = String(form.get('price') || '').trim().slice(0, 24);
+      const photo = form.get('photo'), thumb = form.get('thumb');
+      const errors = {};
+      if (name.length < 2) errors.sc_name = 'Give the product a name.';
+      if (!photo || !photo.size) errors.sc_photo = 'Choose a photo of the product.';
+      if (Object.keys(errors).length) throw fieldErr(errors);
+      const active = activeItems(r);
+      if (active.length >= SHOWCASE_MAX) throw new ApiError(`Up to ${SHOWCASE_MAX} products at a time. Remove one first.`, 422);
+      const today = todayInTemecula();
+      const ends = active.length ? active[0].ends : addDays(today, normalizeSettings(db.settings).showcaseDays - 1);
+      r.showcase = r.showcase || [];
+      r.showcase.push({ id: uid(), name, price, starts: today, ends, url: await fileToDataUrl(photo, 900), thumb: await fileToDataUrl(thumb, 320) });
+      saveDemo(db);
+      return { ok: true, ends };
+    },
+    async deleteShowcase(id, sid) {
+      const db = demoDb();
+      const r = db.businesses.find((b) => b.id === id);
+      r.showcase = (r.showcase || []).filter((p) => p.id !== sid);
+      saveDemo(db);
+      return { ok: true };
+    },
+    async renewShowcase(id) {
+      const db = demoDb();
+      const r = db.businesses.find((b) => b.id === id);
+      const ends = addDays(todayInTemecula(), normalizeSettings(db.settings).showcaseDays - 1);
+      activeItems(r).forEach((p) => (p.ends = ends));
+      saveDemo(db);
+      return { ok: true, ends };
+    },
+    async reminders() {
+      const db = demoDb();
+      const today = todayInTemecula(), soon = addDays(today, SHOWCASE_REMIND_DAYS);
+      const order = { ending: 0, ended: 1, never: 2, active: 3 };
+      const list = db.businesses.filter((b) => b.status === 'approved').map((r) => {
+        const all = r.showcase || [];
+        const ends = all.length ? all.map((p) => p.ends).sort().pop() : null;
+        const active = activeItems(r).length;
+        const state = !ends ? 'never' : active && ends <= soon ? 'ending' : active ? 'active' : 'ended';
+        return { id: r.id, name: r.name, slug: r.slug, ends, active, state, contacts: { instagram: r.instagram || '', facebook: r.facebook || '', email: r.public_email || '', phone: r.public_phone || '', website: r.website || '' } };
+      }).sort((a, b) => order[a.state] - order[b.state] || String(a.ends || '').localeCompare(String(b.ends || '')) || a.name.localeCompare(b.name));
+      return { reminders: list, today, remindDays: SHOWCASE_REMIND_DAYS };
+    },
     async settings() { return { settings: normalizeSettings(demoDb().settings) }; },
     async saveSettings(s) {
       const db = demoDb();

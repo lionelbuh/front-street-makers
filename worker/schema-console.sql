@@ -5,3 +5,6 @@ CREATE INDEX IF NOT EXISTS idx_photos_business ON photos(business_id);
 CREATE TABLE IF NOT EXISTS stories ( id TEXT PRIMARY KEY, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','published','archived')), author TEXT NOT NULL, business TEXT, contact TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL );
 CREATE TABLE IF NOT EXISTS settings ( key TEXT PRIMARY KEY, value TEXT NOT NULL );
 CREATE TABLE IF NOT EXISTS audit ( id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, business_id TEXT, action TEXT NOT NULL, detail TEXT );
+CREATE TABLE IF NOT EXISTS showcase ( id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE, r2_key TEXT NOT NULL, thumb_key TEXT NOT NULL, name TEXT NOT NULL, price TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL DEFAULT 0, starts TEXT NOT NULL, ends TEXT NOT NULL, created_at TEXT NOT NULL );
+CREATE INDEX IF NOT EXISTS idx_showcase_business ON showcase(business_id);
+CREATE INDEX IF NOT EXISTS idx_showcase_ends ON showcase(ends);

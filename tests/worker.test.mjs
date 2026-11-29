@@ -208,3 +208,69 @@ test('admin test email: explains what is missing, then sends through Resend', as
   const anon = await call(env, 'POST', '/api/admin/test-email');
   assert.equal(anon.status, 401);
 });
+
+test('product showcase: add up to 4, public on the street, renew, reminders and the daily email', async () => {
+  const { dailyShowcaseEmail } = await import('../worker/src/index.js');
+  const { todayInTemecula, addDays } = await import('../src/assets/js/app/rotation.js');
+  const env = fakeEnv();
+  const token = await login(env);
+  const created = await jsonOf(await call(env, 'POST', '/api/applications', { form: applicationForm() }));
+  assert.equal(created.ok, true);
+  const list = await jsonOf(await call(env, 'GET', '/api/admin/businesses', { token }));
+  const id = list.businesses[0].id;
+  await call(env, 'PATCH', `/api/admin/businesses/${id}`, { token, body: { status: 'approved' } });
+  const jpg = () => new File([new Uint8Array([255, 216, 255, 224, 1, 2, 3])], 'p.jpg', { type: 'image/jpeg' });
+  const add = (name, price = '') => { const f = new FormData(); f.append('name', name); f.append('price', price); f.append('photo', jpg()); f.append('thumb', jpg()); return call(env, 'POST', `/api/admin/businesses/${id}/showcase`, { token, form: f }); };
+
+  let r = await add('Rye loaf', '$9');
+  assert.equal(r.status, 201);
+  const { ends } = await jsonOf(r);
+  const today = todayInTemecula();
+  assert.equal(ends, addDays(today, 27), 'four weeks by default');
+  for (const n of ['Focaccia', 'Babka', 'Bagels']) assert.equal((await add(n)).status, 201);
+  r = await add('One too many');
+  assert.equal(r.status, 422, 'no more than four at a time');
+  const bad = new FormData(); bad.append('name', 'x');
+  assert.equal((await call(env, 'POST', `/api/admin/businesses/${id}/showcase`, { token, form: bad })).status, 422);
+  assert.equal((await call(env, 'POST', `/api/admin/businesses/${id}/showcase`, { form: bad })).status, 401, 'admin only');
+
+  const market = await jsonOf(await call(env, 'GET', '/api/market'));
+  const pub = market.businesses.find((b) => b.id === id);
+  assert.equal(pub.showcase.length, 4);
+  assert.deepEqual(Object.keys(pub.showcase[0]).sort(), ['ends', 'name', 'price', 'thumb', 'url']);
+  assert.equal(pub.showcase[0].name, 'Rye loaf');
+  const thumbPath = new URL(pub.showcase[0].thumb).pathname;
+  assert.equal((await call(env, 'GET', thumbPath)).status, 200, 'product photos are public once the business is approved');
+
+  // reminders: nothing due yet; five days before the end it is due and the email goes out once
+  let rem = (await jsonOf(await call(env, 'GET', '/api/admin/reminders', { token }))).reminders;
+  assert.equal(rem.find((x) => x.id === id).state, 'active');
+  env.DB.raw.prepare('UPDATE showcase SET ends = ?').run(addDays(today, 5));
+  rem = (await jsonOf(await call(env, 'GET', '/api/admin/reminders', { token }))).reminders;
+  assert.equal(rem.find((x) => x.id === id).state, 'ending');
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); };
+  try {
+    Object.assign(env, { RESEND_API_KEY: 're_x', NOTIFY_EMAIL: 'hello@frontstreetmakers.com' });
+    assert.equal((await dailyShowcaseEmail(env, today)).sent, true);
+    assert.match(sent[0].subject, /1 showcase to renew/);
+    assert.match(sent[0].text, /Valley Sourdough/);
+    assert.equal((await dailyShowcaseEmail(env, addDays(today, 1))).sent, false, 'not repeated the next morning');
+    assert.equal((await dailyShowcaseEmail(env, addDays(today, 6))).sent, true, 'and once more the day after it ended');
+  } finally { globalThis.fetch = realFetch; }
+
+  // renew keeps them for another full period; once ended they disappear from the street
+  const renewed = await jsonOf(await call(env, 'POST', `/api/admin/businesses/${id}/showcase/renew`, { token }));
+  assert.equal(renewed.ends, addDays(today, 27));
+  env.DB.raw.prepare('UPDATE showcase SET ends = ?').run(addDays(today, -1));
+  const later = await jsonOf(await call(env, 'GET', '/api/market'));
+  assert.equal(later.businesses.find((b) => b.id === id).showcase.length, 0, 'ended products are no longer shown');
+  rem = (await jsonOf(await call(env, 'GET', '/api/admin/reminders', { token }))).reminders;
+  assert.equal(rem.find((x) => x.id === id).state, 'ended');
+  // removing a product deletes its photos
+  const detail = await jsonOf(await call(env, 'GET', `/api/admin/businesses/${id}`, { token }));
+  const before = env.PHOTOS.store.size;
+  await call(env, 'DELETE', `/api/admin/businesses/${id}/showcase/${detail.showcase[0].id}`, { token });
+  assert.equal(env.PHOTOS.store.size, before - 2);
+});

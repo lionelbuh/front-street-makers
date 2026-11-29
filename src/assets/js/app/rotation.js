@@ -19,7 +19,9 @@
 export const STREET_SLOTS = 14; // two rows of seven chalets
 export const MAX_FEATURED = 13; // rotating businesses per day
 export const MAX_ALWAYS = 2; // "always on the street" businesses, on top of the rotation (the total never exceeds STREET_SLOTS)
-export const DEFAULT_SETTINGS = Object.freeze({ count: 13, newDays: 14, newMax: 3, seed: 'temecula', pins: [], always: [] });
+export const DEFAULT_SETTINGS = Object.freeze({ count: 13, newDays: 14, newMax: 3, seed: 'temecula', pins: [], always: [], showcaseDays: 28 });
+export const SHOWCASE_MAX = 4; // products per business
+export const SHOWCASE_REMIND_DAYS = 5; // the reminder comes this many days before a showcase ends
 
 /** Small stable string hash (FNV-1a, 32 bit). */
 export function hash(str) {
@@ -55,6 +57,7 @@ export function normalizeSettings(s = {}) {
   out.newDays = Math.max(0, Math.round(Number(out.newDays) || 0));
   out.newMax = Math.max(0, Math.min(out.count, Math.round(Number(out.newMax) || 0)));
   out.seed = String(out.seed || DEFAULT_SETTINGS.seed);
+  out.showcaseDays = Math.min(56, Math.max(7, Math.round(Number(out.showcaseDays) || DEFAULT_SETTINGS.showcaseDays)));
   out.pins = Array.isArray(out.pins) ? out.pins.filter((p) => p && p.id && p.from && p.to) : [];
   out.always = Array.isArray(out.always) ? [...new Set(out.always.filter((id) => typeof id === 'string' && id))].slice(0, MAX_ALWAYS) : [];
   return out;

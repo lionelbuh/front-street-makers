@@ -16,7 +16,7 @@
  * endpoints return approved businesses' public fields only; first name,
  * licensing answers and internal notes are returned by admin endpoints only.
  */
-import { featuredForDate, normalizeSettings, todayInTemecula, addDays, DEFAULT_SETTINGS } from '../../src/assets/js/app/rotation.js';
+import { featuredForDate, normalizeSettings, todayInTemecula, addDays, DEFAULT_SETTINGS, SHOWCASE_MAX, SHOWCASE_REMIND_DAYS } from '../../src/assets/js/app/rotation.js';
 import {
   CATEGORIES, KIND_BY_ID, CITIES, LICENSE_OPTIONS, STATUS_IDS, initialStatus, slugify, defaultStall, ROOFS, VALANCES
 } from '../../src/assets/js/app/catalog.js';
@@ -182,7 +182,7 @@ function stallOf(row) {
   };
 }
 /** The only shape the public ever sees. */
-export function publicBusiness(row, photos, origin) {
+export function publicBusiness(row, photos, origin, showcase = []) {
   return {
     id: row.id,
     slug: row.slug,
@@ -200,13 +200,27 @@ export function publicBusiness(row, photos, origin) {
     },
     photos: (photos || []).map((p) => ({ url: `${origin}/media/${p.r2_key}`, alt: p.alt || row.name })),
     stall: stallOf(row),
+    showcase: showcase.map((p) => ({ name: p.name, price: p.price || '', url: `${origin}/media/${p.r2_key}`, thumb: `${origin}/media/${p.thumb_key}`, ends: p.ends })),
     publishedAt: row.published_at
   };
 }
 async function approvedBusinesses(db, origin) {
   const rows = (await db.prepare("SELECT * FROM businesses WHERE status = 'approved' ORDER BY name COLLATE NOCASE").all()).results;
   const photos = await photosFor(db, rows.map((r) => r.id));
-  return rows.map((r) => publicBusiness(r, photos.get(r.id), origin));
+  const showcase = await activeShowcase(db, rows.map((r) => r.id));
+  return rows.map((r) => publicBusiness(r, photos.get(r.id), origin, showcase.get(r.id)));
+}
+/** Products on show today, grouped by business. */
+async function activeShowcase(db, ids, date = todayInTemecula()) {
+  const map = new Map();
+  if (!ids.length) return map;
+  const rows = (await db.prepare(`SELECT * FROM showcase WHERE business_id IN (${ids.map(() => '?').join(',')}) AND starts <= ? AND ends >= ? ORDER BY sort, created_at`)
+    .bind(...ids, date, date).all()).results;
+  for (const r of rows) {
+    if (!map.has(r.business_id)) map.set(r.business_id, []);
+    map.get(r.business_id).push(r);
+  }
+  return map;
 }
 
 async function savePhotos(env, businessId, files, altBase) {
@@ -361,8 +375,12 @@ async function market(env, url) {
 }
 
 async function media(request, env, url, key) {
-  if (!/^businesses\/[0-9a-f-]+\/[0-9a-f-]+\.(jpg|png|webp)$/.test(key)) fail(404, 'Not found.');
-  const row = await env.DB.prepare('SELECT b.status FROM photos p JOIN businesses b ON b.id = p.business_id WHERE p.r2_key = ?').bind(key).first();
+  let row;
+  if (/^businesses\/[0-9a-f-]+\/[0-9a-f-]+\.(jpg|png|webp)$/.test(key)) {
+    row = await env.DB.prepare('SELECT b.status FROM photos p JOIN businesses b ON b.id = p.business_id WHERE p.r2_key = ?').bind(key).first();
+  } else if (/^showcase\/[0-9a-f-]+\/[0-9a-f-]+(-t)?\.jpg$/.test(key)) {
+    row = await env.DB.prepare('SELECT b.status FROM showcase s JOIN businesses b ON b.id = s.business_id WHERE s.r2_key = ? OR s.thumb_key = ?').bind(key, key).first();
+  } else fail(404, 'Not found.');
   if (!row) fail(404, 'Not found.');
   const isPublic = row.status === 'approved';
   if (!isPublic) await requireAdmin(request, env, url);
@@ -394,9 +412,13 @@ async function adminGet(env, url, id) {
   if (!row) fail(404, 'Not found.');
   const photos = (await photosFor(env.DB, [id])).get(id) || [];
   const history = (await env.DB.prepare('SELECT at, action, detail FROM audit WHERE business_id = ? ORDER BY id DESC LIMIT 50').bind(id).all()).results;
+  const showcase = (await env.DB.prepare('SELECT * FROM showcase WHERE business_id = ? ORDER BY ends DESC, sort, created_at LIMIT 12').bind(id).all()).results;
+  const today = todayInTemecula();
   return json({
     business: { ...row, stall: stallOf(row) },
     photos: photos.map((p) => ({ id: p.id, alt: p.alt, url: `${url.origin}/media/${p.r2_key}` })),
+    showcase: showcase.map((p) => ({ id: p.id, name: p.name, price: p.price, starts: p.starts, ends: p.ends, active: p.starts <= today && p.ends >= today,
+      url: `${url.origin}/media/${p.r2_key}`, thumb: `${url.origin}/media/${p.thumb_key}` })),
     history
   });
 }
@@ -461,6 +483,9 @@ async function adminDelete(env, id) {
   const photos = (await env.DB.prepare('SELECT r2_key FROM photos WHERE business_id = ?').bind(id).all()).results;
   for (const p of photos) await env.PHOTOS.delete(p.r2_key);
   await env.DB.prepare('DELETE FROM photos WHERE business_id = ?').bind(id).run();
+  const items = (await env.DB.prepare('SELECT r2_key, thumb_key FROM showcase WHERE business_id = ?').bind(id).all()).results;
+  for (const p of items) { await env.PHOTOS.delete(p.r2_key); await env.PHOTOS.delete(p.thumb_key); }
+  await env.DB.prepare('DELETE FROM showcase WHERE business_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM businesses WHERE id = ?').bind(id).run();
   await audit(env.DB, id, 'deleted', 'business and photos removed');
   return json({ ok: true });
@@ -481,6 +506,101 @@ async function adminDeletePhoto(env, id, photoId) {
   await audit(env.DB, id, 'photos', '1 removed');
   return json({ ok: true });
 }
+/* ---------- product showcase ---------- */
+async function adminAddShowcase(request, env, id) {
+  const row = await env.DB.prepare('SELECT name FROM businesses WHERE id = ?').bind(id).first();
+  if (!row) fail(404, 'Not found.');
+  const form = await request.formData();
+  const name = text(form.get('name'), 60);
+  const price = text(form.get('price'), 24);
+  const photo = form.get('photo'), thumb = form.get('thumb');
+  const errors = {};
+  if (name.length < 2) errors.sc_name = 'Give the product a name.';
+  if (!photo || typeof photo === 'string' || !photo.size) errors.sc_photo = 'Choose a photo of the product.';
+  else if (photo.type !== 'image/jpeg' || photo.size > MAX_PHOTO_BYTES) errors.sc_photo = 'The photo must be a JPEG under 3 MB.';
+  if (!thumb || typeof thumb === 'string' || thumb.type !== 'image/jpeg' || thumb.size > MAX_PHOTO_BYTES) errors.sc_photo = errors.sc_photo || 'The photo could not be prepared. Try another one.';
+  if (Object.keys(errors).length) fail(422, 'Some values need attention.', errors);
+  const today = todayInTemecula();
+  const active = (await env.DB.prepare('SELECT ends, sort FROM showcase WHERE business_id = ? AND starts <= ? AND ends >= ? ORDER BY sort').bind(id, today, today).all()).results;
+  if (active.length >= SHOWCASE_MAX) fail(422, `Up to ${SHOWCASE_MAX} products at a time. Remove one first.`);
+  // new products join the current period; the first product starts a new one
+  const days = (await getSettings(env.DB)).showcaseDays;
+  const ends = active.length ? active[0].ends : addDays(today, days - 1);
+  const sid = uid();
+  const key = `showcase/${id}/${sid}.jpg`, tkey = `showcase/${id}/${sid}-t.jpg`;
+  await env.PHOTOS.put(key, await photo.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
+  await env.PHOTOS.put(tkey, await thumb.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
+  await env.DB.prepare('INSERT INTO showcase (id, business_id, r2_key, thumb_key, name, price, sort, starts, ends, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(sid, id, key, tkey, name, price, active.length ? Math.max(...active.map((a) => a.sort)) + 1 : 0, today, ends, nowIso()).run();
+  await audit(env.DB, id, 'showcase', `added “${name}” until ${ends}`);
+  return json({ ok: true, ends }, 201);
+}
+async function adminDeleteShowcase(env, id, sid) {
+  const p = await env.DB.prepare('SELECT r2_key, thumb_key, name FROM showcase WHERE id = ? AND business_id = ?').bind(sid, id).first();
+  if (!p) fail(404, 'Not found.');
+  await env.PHOTOS.delete(p.r2_key);
+  await env.PHOTOS.delete(p.thumb_key);
+  await env.DB.prepare('DELETE FROM showcase WHERE id = ?').bind(sid).run();
+  await audit(env.DB, id, 'showcase', `removed “${p.name}”`);
+  return json({ ok: true });
+}
+/** Keep the products on show for another full period, starting today. */
+async function adminRenewShowcase(env, id) {
+  const today = todayInTemecula();
+  const ends = addDays(today, (await getSettings(env.DB)).showcaseDays - 1);
+  await env.DB.prepare('UPDATE showcase SET ends = ? WHERE business_id = ? AND starts <= ? AND ends >= ?').bind(ends, id, today, today).run();
+  await audit(env.DB, id, 'showcase', `renewed until ${ends}`);
+  return json({ ok: true, ends });
+}
+/**
+ * Who to contact for new products: every approved business, with the end of
+ * its current or last showcase. state: ending (ends within the reminder
+ * window), active, ended, never.
+ */
+async function showcaseReminders(db, today = todayInTemecula()) {
+  const rows = (await db.prepare(`SELECT b.id, b.name, b.slug, b.instagram, b.facebook, b.public_email, b.public_phone, b.website,
+      MAX(s.ends) AS last_ends, SUM(CASE WHEN s.starts <= ? AND s.ends >= ? THEN 1 ELSE 0 END) AS active
+    FROM businesses b LEFT JOIN showcase s ON s.business_id = b.id
+    WHERE b.status = 'approved' GROUP BY b.id ORDER BY b.name COLLATE NOCASE`).bind(today, today).all()).results;
+  const soon = addDays(today, SHOWCASE_REMIND_DAYS);
+  return rows.map((r) => {
+    const active = Number(r.active || 0);
+    const state = !r.last_ends ? 'never' : active && r.last_ends <= soon ? 'ending' : active ? 'active' : 'ended';
+    return { id: r.id, name: r.name, slug: r.slug, ends: r.last_ends || null, active, state,
+      contacts: { instagram: r.instagram || '', facebook: r.facebook || '', email: r.public_email || '', phone: r.public_phone || '', website: r.website || '' } };
+  });
+}
+async function adminReminders(env) {
+  const list = await showcaseReminders(env.DB);
+  const order = { ending: 0, ended: 1, never: 2, active: 3 };
+  list.sort((a, b) => order[a.state] - order[b.state] || String(a.ends || '').localeCompare(String(b.ends || '')) || a.name.localeCompare(b.name));
+  return json({ reminders: list, today: todayInTemecula(), remindDays: SHOWCASE_REMIND_DAYS });
+}
+/**
+ * Daily email (Cron Trigger): showcases ending in SHOWCASE_REMIND_DAYS days,
+ * and those that ended yesterday. Each business appears on exactly two days,
+ * so nothing repeats every morning.
+ */
+export async function dailyShowcaseEmail(env, today = todayInTemecula()) {
+  const list = await showcaseReminders(env.DB, today);
+  const soon = addDays(today, SHOWCASE_REMIND_DAYS), yesterday = addDays(today, -1);
+  const ending = list.filter((r) => r.state === 'ending' && r.ends === soon);
+  const ended = list.filter((r) => r.state === 'ended' && r.ends === yesterday);
+  if (!ending.length && !ended.length) return { ok: true, sent: false };
+  const line = (r) => {
+    const c = r.contacts;
+    const how = [c.instagram && `Instagram ${c.instagram}`, c.email && `email ${c.email}`, c.phone && `phone ${c.phone}`, c.facebook && `Facebook ${c.facebook}`].filter(Boolean).join(' · ');
+    return `- ${r.name}${how ? ` (${how})` : ''}`;
+  };
+  let body = 'Time to ask for new products.\n\n';
+  if (ending.length) body += `Showcase ends on ${soon}:\n${ending.map(line).join('\n')}\n\n`;
+  if (ended.length) body += `Showcase ended yesterday (${yesterday}):\n${ended.map(line).join('\n')}\n\n`;
+  body += 'Admin → Reminders has a ready-to-send message for each business.';
+  const n = ending.length + ended.length;
+  const r = await notifyAdmin(env, `Front Street Makers: ${n} showcase${n > 1 ? 's' : ''} to renew`, body);
+  return { ok: r.ok, sent: r.ok, count: n };
+}
+
 async function adminSettings(request, env) {
   if (request.method === 'PUT') {
     const body = await request.json().catch(() => fail(400, 'Invalid request.'));
@@ -528,7 +648,8 @@ export async function handle(request, env) {
     const row = await env.DB.prepare("SELECT * FROM businesses WHERE slug = ? AND status = 'approved'").bind(match[1]).first();
     if (!row) fail(404, 'This business is not listed.');
     const photos = (await photosFor(env.DB, [row.id])).get(row.id);
-    return json({ business: publicBusiness(row, photos, url.origin) }, 200, { 'cache-control': 'public, max-age=120' });
+    const showcase = (await activeShowcase(env.DB, [row.id])).get(row.id);
+    return json({ business: publicBusiness(row, photos, url.origin, showcase) }, 200, { 'cache-control': 'public, max-age=120' });
   }
   if (m === 'POST' && path === '/api/applications') return createApplication(request, env);
   if (m === 'GET' && path === '/api/stories') {
@@ -557,6 +678,10 @@ export async function handle(request, env) {
     }
     if (m === 'POST' && (match = path.match(/^\/api\/admin\/businesses\/([0-9a-f-]+)\/photos$/))) return adminAddPhotos(request, env, match[1]);
     if (m === 'DELETE' && (match = path.match(/^\/api\/admin\/businesses\/([0-9a-f-]+)\/photos\/([0-9a-f-]+)$/))) return adminDeletePhoto(env, match[1], match[2]);
+    if (m === 'POST' && (match = path.match(/^\/api\/admin\/businesses\/([0-9a-f-]+)\/showcase$/))) return adminAddShowcase(request, env, match[1]);
+    if (m === 'POST' && (match = path.match(/^\/api\/admin\/businesses\/([0-9a-f-]+)\/showcase\/renew$/))) return adminRenewShowcase(env, match[1]);
+    if (m === 'DELETE' && (match = path.match(/^\/api\/admin\/businesses\/([0-9a-f-]+)\/showcase\/([0-9a-f-]+)$/))) return adminDeleteShowcase(env, match[1], match[2]);
+    if (m === 'GET' && path === '/api/admin/reminders') return adminReminders(env);
     if (path === '/api/admin/settings' && (m === 'GET' || m === 'PUT')) return adminSettings(request, env);
     if (m === 'GET' && path === '/api/admin/rotation') return adminRotation(env, url);
     if (m === 'POST' && path === '/api/admin/test-email') return adminTestEmail(env);
@@ -583,5 +708,9 @@ export default {
     const headers = new Headers(res.headers);
     for (const [k, v] of Object.entries(cors)) headers.set(k, v);
     return new Response(res.body, { status: res.status, headers });
+  },
+  // Cron Trigger (Cloudflare → Worker → Settings → Triggers): once a day
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(dailyShowcaseEmail(env).catch((err) => console.error('showcase email', err)));
   }
 };

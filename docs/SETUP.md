@@ -109,3 +109,18 @@ npm run test:e2e       # full browser test (needs Playwright installed)
 ```
 
 To run the API locally: `cd worker && npx wrangler dev`, then set `API_BASE: 'http://localhost:8787'` in `config.js` and add `http://localhost:4173` to `ALLOWED_ORIGINS`.
+
+## Product showcase (up to 4 products per business)
+
+Each business can show up to 4 products (photo, name, price) on an easel beside its chalet and on its profile, for 4 weeks by default (Admin → Reminders → Showcase length). The Reminders tab lists who to contact for new products, with a ready-to-send message, and a daily email lists the showcases ending in 5 days and those that ended yesterday.
+
+One-time setup, **in this order** (the new worker needs the new table):
+
+1. **D1 table**: Cloudflare → Storage & Databases → D1 → `front-street-makers` → Console. Paste and run these three lines:
+   ```
+   CREATE TABLE IF NOT EXISTS showcase ( id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE, r2_key TEXT NOT NULL, thumb_key TEXT NOT NULL, name TEXT NOT NULL, price TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL DEFAULT 0, starts TEXT NOT NULL, ends TEXT NOT NULL, created_at TEXT NOT NULL );
+   CREATE INDEX IF NOT EXISTS idx_showcase_business ON showcase(business_id);
+   CREATE INDEX IF NOT EXISTS idx_showcase_ends ON showcase(ends);
+   ```
+2. **Worker**: paste the new `worker/dist/worker.js` and deploy.
+3. **Daily email**: Worker → Settings → Triggers → Cron Triggers → Add → `17 16 * * *` (every day at 16:17 UTC, about 8 am in Temecula). It uses the same Resend settings as the other alerts.

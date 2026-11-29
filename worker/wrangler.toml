@@ -4,6 +4,10 @@ name = "front-street-makers-api"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
 
+# Daily showcase reminder email at 16:17 UTC: 8:17 am in Temecula in winter, 9:17 am in summer
+[triggers]
+crons = ["17 16 * * *"]
+
 [vars]
 ALLOWED_ORIGINS = "https://frontstreetmakers.com,https://www.frontstreetmakers.com,https://lionelbuh.github.io"
 

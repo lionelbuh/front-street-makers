@@ -2,7 +2,7 @@
 import { api, forStall } from './api.js';
 import { DEMO_MODE } from './config.js';
 import { CATEGORIES, KINDS, KIND_BY_ID, CITIES, LICENSE_OPTIONS, STATUSES, STALL_PALETTES, ROOFS, VALANCES } from './catalog.js';
-import { todayInTemecula, addDays, MAX_FEATURED } from './rotation.js';
+import { todayInTemecula, addDays, MAX_FEATURED, SHOWCASE_MAX } from './rotation.js';
 import { $, $$, esc, root, bootChrome, showFieldErrors } from './ui.js';
 
 bootChrome();
@@ -11,6 +11,17 @@ const DISPLAYS = [...new Set([...KINDS.map((k) => k.display), 'sweets'])];
 const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.id, s.label]));
 const LICENSE_LABEL = Object.fromEntries(LICENSE_OPTIONS.map((o) => [o.id, o.label]));
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
+const fmtDay = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—');
+// resize a photo to a JPEG before upload (full size for the profile, small for the street)
+async function jpeg(file, max, quality) {
+  const bitmap = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * k);
+  canvas.height = Math.round(bitmap.height * k);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((r) => canvas.toBlob(r, 'image/jpeg', quality));
+}
 const opt = (value, label, current) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`;
 
 let state = { tab: 'applications', status: '', query: '', rows: [], counts: {}, current: null, settings: null };
@@ -64,6 +75,7 @@ function switchTab(tab) {
   if (tab === 'applications') loadList();
   if (tab === 'rotation') loadRotation();
   if (tab === 'stories') loadStories();
+  if (tab === 'reminders') loadReminders();
 }
 $('#demo-reset').addEventListener('click', () => { A.resetDemo(); toast('Demo data restored.'); switchTab(state.tab); });
 
@@ -128,6 +140,9 @@ function field(name, label, value, { type = 'text', max, rows, hint = '' } = {})
 }
 function renderDetail() {
   const { business: b, photos, history } = state.current;
+  const showcase = state.current.showcase || [];
+  const activeSc = showcase.filter((p) => p.active);
+  const lastSc = showcase.find((p) => !p.active);
   const st = b.stall || {};
   const pins = (state.settings.pins || []).filter((p) => p.id === b.id);
   $('#detail').innerHTML = `
@@ -209,6 +224,19 @@ function renderDetail() {
       <h3>Photos</h3>
       <ul class="admin-photos">${photos.map((p) => `<li><img src="${esc(A.photoUrl(p.url))}" alt="${esc(p.alt)}"><button type="button" class="link-button" data-photo="${esc(p.id)}">Remove</button></li>`).join('') || '<li class="hint">No photos yet.</li>'}</ul>
       <label class="btn btn-ghost file-btn">Add photos<input type="file" id="d-photos" accept="image/jpeg,image/png,image/webp" multiple></label>
+    </section>
+
+    <section class="detail-sec" id="showcase-sec">
+      <h3>Products beside the chalet</h3>
+      <p class="hint">Up to ${SHOWCASE_MAX} products, shown one at a time on an easel beside the chalet and on the profile. ${activeSc.length ? `On show until <strong>${fmtDay(activeSc[0].ends)}</strong>.` : lastSc ? `The last showcase ended on ${fmtDay(lastSc.ends)}.` : 'No products yet.'}</p>
+      <ul class="showcase-admin">${activeSc.map((p) => `<li><img src="${esc(A.photoUrl(p.thumb))}" alt=""><span><strong>${esc(p.name)}</strong>${p.price ? ` · ${esc(p.price)}` : ''}</span><button type="button" class="link-button" data-sc-del="${esc(p.id)}">Remove</button></li>`).join('')}</ul>
+      ${activeSc.length < SHOWCASE_MAX ? `<div class="showcase-add">
+        <div class="field"><label for="sc_name">Product name</label><input id="sc_name" maxlength="60" placeholder="Photo magnet set"></div>
+        <div class="field"><label for="sc_price">Price (optional)</label><input id="sc_price" maxlength="24" placeholder="$18"></div>
+        <div class="field"><label for="sc_photo">Photo</label><input id="sc_photo" type="file" accept="image/jpeg,image/png,image/webp"></div>
+        <button type="button" class="btn btn-ghost" id="sc-add">Add product</button>
+      </div>` : ''}
+      ${activeSc.length ? '<p><button type="button" class="link-button" id="sc-renew">Keep these products for another full period</button></p>' : ''}
     </section>
 
     <section class="detail-sec">
@@ -296,6 +324,41 @@ function bindDetail() {
     toast('Photo removed.');
     openDetail(b.id);
   }));
+  const scAdd = $('#sc-add');
+  if (scAdd) scAdd.addEventListener('click', async () => {
+    const file = $('#sc_photo').files[0];
+    const sec = $('#showcase-sec');
+    showFieldErrors(sec, {});
+    const fd = new FormData();
+    fd.append('name', $('#sc_name').value);
+    fd.append('price', $('#sc_price').value);
+    if (file) {
+      try {
+        fd.append('photo', await jpeg(file, 1200, 0.85), 'product.jpg');
+        fd.append('thumb', await jpeg(file, 360, 0.8), 'product-t.jpg');
+      } catch { showFieldErrors(sec, { sc_photo: 'This photo could not be read. Please use a JPEG or PNG.' }); return; }
+    }
+    scAdd.disabled = true;
+    try {
+      const r = await A.addShowcase(b.id, fd);
+      toast(`Product added. On show until ${fmtDay(r.ends)}.`);
+      openDetail(b.id);
+    } catch (err) {
+      scAdd.disabled = false;
+      if (err.fields) showFieldErrors(sec, err.fields); else toast(err.message, true);
+    }
+  });
+  $$('[data-sc-del]', form).forEach((btn) => btn.addEventListener('click', async () => {
+    await guard(() => A.deleteShowcase(b.id, btn.dataset.scDel));
+    toast('Product removed.');
+    openDetail(b.id);
+  }));
+  const scRenew = $('#sc-renew');
+  if (scRenew) scRenew.addEventListener('click', async () => {
+    const r = await guard(() => A.renewShowcase(b.id));
+    toast(`Renewed. On show until ${fmtDay(r.ends)}.`);
+    openDetail(b.id);
+  });
   $('#always-toggle').addEventListener('change', async (e) => {
     const current = state.settings.always || [];
     if (e.target.checked && current.length >= 2) {
@@ -416,3 +479,51 @@ $('#story-list').addEventListener('click', async (e) => {
 
 /* ---------------- start ---------------- */
 if (A.signedIn()) showApp(); else showLogin();
+
+/* ---------------- reminders: ask businesses for new products ---------------- */
+const REMINDER_STATE = { ending: 'Ends soon', ended: 'Ended', never: 'No products yet', active: 'On show' };
+function reminderMessage(r) {
+  const greet = `Hi ${r.name}!`;
+  if (r.state === 'ending') return `${greet} Your products on Front Street Makers are on show until ${fmtDay(r.ends)}. Would you like to send up to ${SHOWCASE_MAX} new products for next month? Just reply with a photo, a name and a price for each. It's free, as always.`;
+  if (r.state === 'ended') return `${greet} Your products on Front Street Makers finished their month on ${fmtDay(r.ends)}. Would you like to send up to ${SHOWCASE_MAX} new products? Just reply with a photo, a name and a price for each. It's free, as always.`;
+  return `${greet} You can now show up to ${SHOWCASE_MAX} products beside your chalet on Front Street Makers, one at a time, for a month. Just reply with a photo, a name and a price for each. It's free, as always.`;
+}
+async function loadReminders() {
+  const out = await guard(() => A.reminders());
+  if (!state.settings) state.settings = (await guard(() => A.settings())).settings;
+  $('#showcase-days').value = state.settings.showcaseDays || 28;
+  $('#remind-days').textContent = String(out.remindDays);
+  state.reminders = out.reminders;
+  const due = out.reminders.filter((r) => r.state === 'ending' || r.state === 'ended').length;
+  const badge = $('#reminder-count');
+  badge.hidden = !due;
+  badge.textContent = String(due);
+  $('#reminder-list').innerHTML = out.reminders.length ? out.reminders.map((r, i) => {
+    const c = r.contacts;
+    const contact = [c.instagram && `<a href="${esc(c.instagram)}" target="_blank" rel="noopener">Instagram</a>`, c.email && `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`,
+      c.phone && esc(c.phone), c.facebook && `<a href="${esc(c.facebook)}" target="_blank" rel="noopener">Facebook</a>`].filter(Boolean).join(' · ') || '<span class="hint">No public contact</span>';
+    return `<tr class="rem-${esc(r.state)}">
+      <td><button type="button" class="row-open" data-open="${esc(r.id)}">${esc(r.name)}</button></td>
+      <td><span class="status-pill rem-pill-${esc(r.state)}">${REMINDER_STATE[r.state]}</span>${r.ends ? ` <span class="num">${fmtDay(r.ends)}</span>` : ''}${r.active ? ` <span class="hint">· ${r.active} product${r.active > 1 ? 's' : ''}</span>` : ''}</td>
+      <td>${contact}</td>
+      <td>${r.state === 'active' ? '' : `<button type="button" class="btn btn-ghost btn-small" data-copy="${i}">Copy message</button>`}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty-state">No published business yet.</td></tr>';
+}
+$('#reminder-list').addEventListener('click', async (e) => {
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    const text = reminderMessage(state.reminders[Number(copy.dataset.copy)]);
+    try { await navigator.clipboard.writeText(text); toast('Message copied. Paste it in Instagram or your email.'); }
+    catch { window.prompt('Copy this message:', text); }
+    return;
+  }
+  const open = e.target.closest('[data-open]');
+  if (open) { switchTab('applications'); await openDetail(open.dataset.open); $('#showcase-sec') && $('#showcase-sec').scrollIntoView({ block: 'start' }); }
+});
+$('#showcase-days-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  state.settings = (await guard(() => A.saveSettings({ ...state.settings, showcaseDays: $('#showcase-days').value }))).settings;
+  $('#showcase-days').value = state.settings.showcaseDays;
+  toast(`Saved. New showcases last ${state.settings.showcaseDays} days.`);
+});
