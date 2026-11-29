@@ -48,9 +48,11 @@
       btn.style.zIndex = String(Math.round(slot.bottom)); // depth order with the crowd (crowd.js uses foot height)
       const items = b && Array.isArray(b.showcase) ? b.showcase.slice(0, 4) : [];
       if (b) {
-        // with products on show, the easel replaces the chalkboard
-        btn.innerHTML = TH.renderChalet(items.length ? { ...b, chalk: '' } : b);
-        btn.setAttribute('aria-label', `${b.name}, ${CATEGORY_SHORT[b.category] || ''}, ${b.type}.${b.isDemo ? ' Demo listing.' : ''} Open profile.`);
+        btn.innerHTML = TH.renderChalet(b);
+        // products on show stand in the window, above the counter
+        if (items.length) btn.appendChild(windowShow(b, items));
+        const shown = items.length ? ` Products on show: ${items.map((p) => p.name + (p.price ? ', ' + p.price : '')).join('; ')}.` : '';
+        btn.setAttribute('aria-label', `${b.name}, ${CATEGORY_SHORT[b.category] || ''}, ${b.type}.${shown}${b.isDemo ? ' Demo listing.' : ''} Open profile.`);
         btn.dataset.id = b.id;
         btn.addEventListener('click', () => onOpen(b));
       } else {
@@ -59,7 +61,6 @@
         btn.addEventListener('click', () => onOpenFree());
       }
       placed.push({ slot, b, el: btn, index: i });
-      if (items.length) stallLayer.appendChild(easel(slot, b, items));
       btn.addEventListener('focus', () => {
         const r = btn.getBoundingClientRect(), sr = street.getBoundingClientRect();
         if (r.left < sr.left + 40 || r.right > sr.right - 40) {
@@ -69,36 +70,23 @@
       stallLayer.appendChild(btn);
     });
 
-    /* ---------- product easels: one product at a time, beside the chalet ---------- */
-    function easel(slot, b, items) {
-      const w = slot.w * 0.44, h = w * 1.62;
-      const el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'easel';
-      el.style.left = ((slot.x - slot.w / 2 - w * 0.72) / W) * 100 + '%'; // tucked against the chalet's left post
-      el.style.top = ((slot.bottom - h) / H) * 100 + '%';
-      el.style.width = (w / W) * 100 + '%';
-      el.style.height = (h / H) * 100 + '%';
-      el.style.zIndex = String(Math.round(slot.bottom) + 1);
-      el.setAttribute('aria-label', `Products from ${b.name}: ${items.map((p) => p.name + (p.price ? ', ' + p.price : '')).join('; ')}. Open profile.`);
-      el.innerHTML = `<span class="easel-legs" aria-hidden="true"></span>
-        <span class="easel-frame">${items.map((p, k) => `<img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"${k ? '' : ' class="on"'}>`).join('')}</span>
-        <span class="easel-tag"><span class="easel-name">${esc(items[0].name)}</span>${items[0].price ? `<span class="easel-price">${esc(items[0].price)}</span>` : ''}</span>`;
-      el.dataset.n = String(items.length);
-      el._items = items;
+    /* ---------- products in the chalet's window: one at a time ---------- */
+    function windowShow(b, items) {
+      const el = document.createElement('span');
+      el.className = 'chalet-show';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = items.map((p, k) => `<span class="cs-item${k ? '' : ' on'}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"><span class="cs-tag"><span class="cs-name">${esc(p.name)}</span>${p.price ? `<span class="cs-price">${esc(p.price)}</span>` : ''}</span></span>`).join('');
+      el._n = items.length;
       el._i = 0;
-      el.addEventListener('click', () => onOpen(b));
       return el;
     }
-    // every few seconds, each easel moves on to its next product
+    // every few seconds, each window moves on to its next product
     if (!reduceMotion.matches) setInterval(() => {
       if (document.hidden) return;
-      stallLayer.querySelectorAll('.easel').forEach((el) => {
-        if (el._items.length < 2) return;
-        el._i = (el._i + 1) % el._items.length;
-        el.querySelectorAll('.easel-frame img').forEach((img, k) => img.classList.toggle('on', k === el._i));
-        const p = el._items[el._i];
-        el.querySelector('.easel-tag').innerHTML = `<span class="easel-name">${esc(p.name)}</span>${p.price ? `<span class="easel-price">${esc(p.price)}</span>` : ''}`;
+      stallLayer.querySelectorAll('.chalet-show').forEach((el) => {
+        if (el._n < 2) return;
+        el._i = (el._i + 1) % el._n;
+        el.querySelectorAll('.cs-item').forEach((it, k) => it.classList.toggle('on', k === el._i));
       });
     }, 3600);
 

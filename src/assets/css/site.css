@@ -263,20 +263,15 @@ button { font: inherit; color: inherit; }
 .mini-bulb { fill: #fff3cf; stroke: rgba(60,50,40,.35); stroke-width: .6; }
 .lantern-glow { fill: url(#halo); opacity: var(--lights-o); }
 
-/* ---------- product easel beside a chalet: up to 4 products, one at a time ---------- */
-.easel { position: absolute; pointer-events: auto; display: flex; flex-direction: column; align-items: center; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; filter: var(--stall-filter); font-size: calc(var(--street-h) * 0.0165); -webkit-tap-highlight-color: transparent; }
-.easel-legs { position: absolute; left: 8%; right: 8%; top: 45%; bottom: 0; z-index: 0; background:
-  linear-gradient(to top right, transparent calc(50% - 2px), #5e4430 calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)) left / 50% 100% no-repeat,
-  linear-gradient(to top left, transparent calc(50% - 2px), #5e4430 calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)) right / 50% 100% no-repeat; }
-.easel-frame { position: relative; z-index: 1; width: 100%; aspect-ratio: 1; flex: none; background: #fbf8f2; border: .35em solid #8a6644; box-shadow: 0 .3em .6em rgba(0,0,0,.3), inset 0 0 0 .12em #5e4430; overflow: hidden; }
-.easel-frame img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; transition: opacity .8s; }
-.easel-frame img.on { opacity: 1; }
-.easel-tag { position: relative; z-index: 1; width: 128%; margin-top: .3em; display: flex; flex-direction: column; align-items: center; gap: .12em; padding: .3em .35em .35em; background: #2f3431; color: #f4ecd2; border: .2em solid #b38a60; border-radius: .2em; text-align: center; }
-.easel-name { font: 600 1em/1.15 var(--body); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.easel-price { font: 700 1.05em/1 var(--serif); color: #ffd27a; }
-.easel:hover .easel-frame, .easel:focus-visible .easel-frame { border-color: #b3121a; }
-.easel:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .easel-frame img { transition: none; } }
+/* ---------- products in the chalet's window (chalet box: 340 x 300, window 70–170 x 158–236) ---------- */
+.chalet-show { position: absolute; left: 35.3%; width: 29.4%; top: 52.7%; height: 26%; container-type: size; pointer-events: none; }
+.cs-item { position: absolute; inset: 0; opacity: 0; transition: opacity .8s; background: #fbf8f2; box-shadow: 0 0 0 1.5cqh #8a6644, 0 2cqh 4cqh rgba(0,0,0,.35); overflow: hidden; }
+.cs-item.on { opacity: 1; }
+.cs-item img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.cs-tag { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 4cqw; padding: 3cqh 5cqw 4cqh; background: linear-gradient(transparent, rgba(30,22,16,.85) 40%); color: #fbf8f2; }
+.cs-name { font: 600 13cqh/1.1 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cs-price { font: 700 15cqh/1 var(--serif); color: #ffd27a; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cs-item { transition: none; } }
 
 /* ---------- crowd and ad carriers ---------- */
 .crowd { pointer-events: none; }

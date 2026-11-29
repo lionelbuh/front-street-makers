@@ -25,10 +25,10 @@
   const COLS = 7;
   const COL_START = 380;
   const COL_GAP = 640;
-  const STALL_W = 240; // front-row chalet
-  const STALL_H = 300;
+  const STALL_W = 285; // front-row chalet
+  const STALL_H = 356;
   const STALL_BOTTOM = 706;
-  const BACK_W = 190, BACK_H = 238, BACK_BOTTOM = 598;
+  const BACK_W = 226, BACK_H = 283, BACK_BOTTOM = 598;
   const W = COL_START + 320 + (COLS - 1) * COL_GAP + 600; // 5140
   const JIT = [[-18, 4], [22, -6], [-10, 8], [26, 0], [-24, -4], [12, 6], [-6, -8], [20, 3], [-22, 7], [8, -3], [16, 5], [-14, -7], [24, 2], [-8, 6]];
   const slotsList = [];

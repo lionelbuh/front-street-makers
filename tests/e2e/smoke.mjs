@@ -189,12 +189,12 @@ await check('showcase: products added in the admin appear beside the chalet and 
   await page.waitForSelector('#reminder-list tr');
   assert.match(await page.textContent('#reminder-list'), /Sample Sourdough Co\.[\s\S]*On show/);
   await page.goto(`${base}/`);
-  await page.waitForSelector('.easel');
-  assert.match(await page.getAttribute('.easel', 'aria-label'), /Country loaf, \$9; Focaccia, \$7/);
+  await page.waitForSelector('.chalet-show');
+  assert.match(await page.getAttribute('.stall:has(.chalet-show)', 'aria-label'), /Country loaf, \$9; Focaccia, \$7/);
   await page.click('#enter');
   await page.waitForFunction(() => document.getElementById('entrance').hidden);
   await page.waitForTimeout(900); // the street glides a little after walking in
-  await page.locator('.easel').first().click({ force: true });
+  await page.locator('.stall:has(.chalet-show)').first().click({ force: true });
   await page.waitForSelector('#profile[open] .showcase');
   assert.match(await page.textContent('#profile .showcase'), /This month on Front Street[\s\S]*Country loaf[\s\S]*\$9/);
   if (shots) await page.screenshot({ path: 'test-results/showcase.png' });
