@@ -228,7 +228,7 @@ function renderDetail() {
 
     <section class="detail-sec" id="showcase-sec">
       <h3>Products beside the chalet</h3>
-      <p class="hint">Up to ${SHOWCASE_MAX} products, shown one at a time on an easel beside the chalet and on the profile. ${activeSc.length ? `On show until <strong>${fmtDay(activeSc[0].ends)}</strong>.` : lastSc ? `The last showcase ended on ${fmtDay(lastSc.ends)}.` : 'No products yet.'}</p>
+      <p class="hint">Up to ${SHOWCASE_MAX} products, shown one at a time in the chalet window and on the profile. ${activeSc.length ? `On show until <strong>${fmtDay(activeSc[0].ends)}</strong>.` : lastSc ? `The last showcase ended on ${fmtDay(lastSc.ends)}.` : 'No products yet.'}</p>
       <ul class="showcase-admin">${activeSc.map((p) => `<li><img src="${esc(A.photoUrl(p.thumb))}" alt=""><span><strong>${esc(p.name)}</strong>${p.price ? ` · ${esc(p.price)}` : ''}</span><button type="button" class="link-button" data-sc-del="${esc(p.id)}">Remove</button></li>`).join('')}</ul>
       ${activeSc.length < SHOWCASE_MAX ? `<div class="showcase-add">
         <div class="field"><label for="sc_name">Product name</label><input id="sc_name" maxlength="60" placeholder="Photo magnet set"></div>

@@ -112,7 +112,7 @@ To run the API locally: `cd worker && npx wrangler dev`, then set `API_BASE: 'ht
 
 ## Product showcase (up to 4 products per business)
 
-Each business can show up to 4 products (photo, name, price) on an easel beside its chalet and on its profile, for 4 weeks by default (Admin → Reminders → Showcase length). The Reminders tab lists who to contact for new products, with a ready-to-send message, and a daily email lists the showcases ending in 5 days and those that ended yesterday.
+Each business can show up to 4 products (photo, name, price) in its chalet window and on its profile, for 4 weeks by default (Admin → Reminders → Showcase length). The Reminders tab lists who to contact for new products, with a ready-to-send message, and a daily email lists the showcases ending in 5 days and those that ended yesterday.
 
 One-time setup, **in this order** (the new worker needs the new table):
 
