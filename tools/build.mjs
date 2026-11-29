@@ -32,6 +32,8 @@ cpSync(src('assets'), join(out, 'assets'), { recursive: true });
 for (const f of readdirSync(src('static'))) cpSync(src(`static/${f}`), join(out, f), { recursive: true });
 
 const demo = Boolean(process.env.FORCE_DEMO);
+// public site token for Cloudflare Web Analytics (visible in every page, not a secret)
+const CF_ANALYTICS_TOKEN = '1cd50df7e2084a8392c1836665c1053a';
 
 /* ---------- cache busting ----------
    Every script and the stylesheet are linked with ?v=<hash of their content>,
@@ -109,6 +111,8 @@ ${scripts}
   return html
     .replaceAll('{{title}}', esc(title))
     .replaceAll('{{description}}', esc(meta.description || ''))
+    // Cloudflare Web Analytics (no cookies); not on the admin page or in demo builds
+    .replaceAll('{{analytics}}', demo || meta.page === 'admin' ? '' : `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${CF_ANALYTICS_TOKEN}"}'></script>`)
     .replaceAll('{{robots}}', meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : '')
     .replaceAll('{{canonical}}', `${SITE}/${canonicalPath}`)
     .replaceAll('{{og_image}}', esc(ogImage))
