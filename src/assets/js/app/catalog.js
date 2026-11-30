@@ -24,6 +24,8 @@ export const KINDS = [
   { id: 'soap', label: 'Soap & body care', display: 'soap' },
   { id: 'jewelry', label: 'Jewelry', display: 'jewelry' },
   { id: 'accessories', label: 'Accessories', display: 'accessories' },
+  { id: 'drinks', label: 'Coffee, lemonade & drinks', display: 'drinks' },
+  { id: 'food', label: 'Meals, snacks & spices', display: 'food' },
   { id: 'ceramics', label: 'Ceramics & pottery', display: 'ceramics' },
   { id: 'art', label: 'Art, prints & photography', display: 'art' },
   { id: 'textiles', label: 'Textiles, sewing & gifts', display: 'textiles' },

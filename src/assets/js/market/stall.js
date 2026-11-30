@@ -126,6 +126,62 @@
       s += ell(184 - 26, COUNTER_Y - 30, 10, 14, `fill="#c6d3d6" stroke="${WOOD_LT}" stroke-width="3"`) + rect(156, COUNTER_Y - 16, 4, 16, `fill="${WOOD_LT}"`);
       return s;
     },
+    food(c) {
+      let s = '';
+      // a steaming pot on a little burner
+      s += rect(32, COUNTER_Y - 8, 56, 8, 'rx="2" fill="#3a3632"');
+      s += `<path d="M30,${COUNTER_Y - 44} h60 v30 q0,6 -6,6 h-48 q-6,0 -6,-6 Z" fill="${c[2]}"/>` + rect(26, COUNTER_Y - 48, 68, 6, 'rx="3" fill="#5e4430"');
+      s += rect(22, COUNTER_Y - 38, 8, 5, 'rx="2" fill="#5e4430"') + rect(90, COUNTER_Y - 38, 8, 5, 'rx="2" fill="#5e4430"');
+      s += `<path class="steam" d="M46,${COUNTER_Y - 52} q-5,-7 0,-14 q5,-7 0,-14 M60,${COUNTER_Y - 52} q-5,-7 0,-14 q5,-7 0,-14 M74,${COUNTER_Y - 52} q-5,-7 0,-14 q5,-7 0,-14" stroke="rgba(255,255,255,.8)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+      // to-go boxes, tied with twine
+      [[104, 0], [108, -16], [104, -32]].forEach(([x, y], i) => {
+        s += rect(x, COUNTER_Y - 16 + y, 44, 16, `rx="2" fill="${i % 2 ? '#e9dcc0' : '#c59b6a'}"`);
+        s += rect(x + 20, COUNTER_Y - 16 + y, 4, 16, `fill="${c[0]}"`);
+      });
+      // spice and salsa jars with colored lids
+      [[166, '#c8423b', '#d9531e'], [186, '#5c7f48', '#8fa84a'], [206, '#9b6a1e', '#c98943']].forEach(([x, lid, fill]) => {
+        s += rect(x - 8, COUNTER_Y - 26, 16, 26, 'rx="3" fill="rgba(255,255,255,.6)" stroke="rgba(90,60,40,.35)"');
+        s += rect(x - 7, COUNTER_Y - 18, 14, 17, `rx="2" fill="${fill}"`) + rect(x - 9, COUNTER_Y - 31, 18, 6, `rx="2" fill="${lid}"`);
+        s += rect(x - 6, COUNTER_Y - 14, 12, 6, 'fill="#f4efe4" opacity=".85"');
+      });
+      return s;
+    },
+    foodShelf(c) {
+      let s = '';
+      // hanging dried chiles and herb bundles
+      [40, 70, 100, 130, 160, 190].forEach((x, i) => {
+        s += `<path d="M${x},${SHELF_Y - 40} v8" stroke="#5e4430" stroke-width="1.5"/>`;
+        if (i % 2) s += `<path d="M${x - 5},${SHELF_Y - 32} h10 l-3,22 h-4 Z" fill="#7f9c6a"/>`;
+        else for (let k = 0; k < 3; k++) s += `<path d="M${x - 4 + k * 4},${SHELF_Y - 32} q2,10 -1,20" stroke="#b5302a" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+      });
+      return s;
+    },
+    drinks(c) {
+      let s = '';
+      // glass dispenser of lemonade with lemon slices and a tap
+      s += rect(30, COUNTER_Y - 70, 52, 62, 'rx="8" fill="rgba(255,255,255,.55)" stroke="rgba(90,90,90,.45)" stroke-width="1.5"');
+      s += rect(33, COUNTER_Y - 52, 46, 41, 'rx="6" fill="#f3d75a" opacity=".85"');
+      [[44, -40], [62, -30], [50, -22]].forEach(([x, y]) => (s += circ(x, COUNTER_Y + y, 6, 'fill="#fff6c2" stroke="#e5b92e" stroke-width="1.5"') + `<path d="M${x - 6},${COUNTER_Y + y} h12 M${x},${COUNTER_Y + y - 6} v12" stroke="#e5b92e" stroke-width=".8"/>`));
+      s += rect(28, COUNTER_Y - 74, 56, 6, 'rx="2" fill="#5c7f48"');
+      s += rect(50, COUNTER_Y - 9, 12, 5, 'fill="#8a8f94"') + rect(30, COUNTER_Y - 4, 52, 4, 'rx="1" fill="#b38a60"');
+      // a stack of cups
+      for (let i = 0; i < 3; i++) s += `<path d="M${96 + i * 2},${COUNTER_Y - 12 - i * 9} h20 l-3,12 h-14 Z" fill="${i % 2 ? '#f4efe4' : c[0]}"/>`;
+      // a coffee cup with steam and a bag of beans
+      s += `<path d="M132,${COUNTER_Y - 26} h26 l-3,26 h-20 Z" fill="#f4efe4" stroke="#5e4430" stroke-width="1.5"/>` + rect(132, COUNTER_Y - 18, 26, 7, `fill="${c[2]}"`);
+      s += `<path d="M158,${COUNTER_Y - 20} q8,0 7,7 q-1,6 -8,5" fill="none" stroke="#5e4430" stroke-width="2"/>`;
+      s += `<path class="steam" d="M140,${COUNTER_Y - 32} q-5,-7 0,-14 q5,-7 0,-14 M150,${COUNTER_Y - 32} q-5,-7 0,-14 q5,-7 0,-14" stroke="rgba(255,255,255,.8)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+      s += `<path d="M176,${COUNTER_Y} l-2,-40 l6,-6 h22 l6,6 l-2,40 Z" fill="#8a5a3b"/>` + rect(180, COUNTER_Y - 30, 22, 14, 'rx="2" fill="#efe3c8"');
+      s += ell(191, COUNTER_Y - 23, 4, 2.6, 'fill="#5e3b26"');
+      return s;
+    },
+    drinksShelf(c) {
+      let s = '';
+      [44, 72, 100, 128, 156, 184].forEach((x, i) => {
+        s += `<path d="M${x - 8},${SHELF_Y} v-20 q0,-6 4,-8 v-6 h8 v6 q4,2 4,8 v20 Z" fill="${['#f3d75a', '#e8a0a8', '#f3d75a', '#b8d4a0', '#e8a0a8', '#f3d75a'][i]}" stroke="rgba(80,80,80,.35)"/>`;
+        s += rect(x - 4, SHELF_Y - 40, 8, 4, `fill="${c[2]}"`);
+      });
+      return s;
+    },
     accessories(c) {
       let s = '';
       // a board of photo magnets
@@ -606,7 +662,7 @@
      blade sign with a pictogram, one per type of business. */
   const TYPE_SIGN = {
     sweets: ['SWEETS', 'sweets'], bakery: ['BAKERY', 'bread'], honey: ['PANTRY', 'jar'], candles: ['CANDLES', 'candle'],
-    soap: ['SOAP & BODY', 'soap'], jewelry: ['JEWELRY', 'ring'], accessories: ['ACCESSORIES', 'keychain'], ceramics: ['POTTERY', 'vase'], art: ['ART', 'palette'],
+    soap: ['SOAP & BODY', 'soap'], jewelry: ['JEWELRY', 'ring'], accessories: ['ACCESSORIES', 'keychain'], drinks: ['SIPS', 'cup'], food: ['EATS', 'bowl'], ceramics: ['POTTERY', 'vase'], art: ['ART', 'palette'],
     textiles: ['TEXTILES', 'spool'], leather: ['LEATHER & WOOD', 'bag'], plants: ['PLANTS', 'sprout'], services: ['CLASSES', 'pencil']
   };
   const INK2 = 'stroke="#3b2f25" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
@@ -622,6 +678,8 @@
     spool: `<rect x="-9" y="-11" width="18" height="4" rx="1.5" fill="#b38a60" ${INK2}/><rect x="-9" y="8" width="18" height="4" rx="1.5" fill="#b38a60" ${INK2}/><rect x="-6" y="-7" width="12" height="15" fill="#c8423b" ${INK2}/><path d="M6,0 q8,2 6,9" fill="none" ${INK2}/>`,
     bag: `<path d="M-6,-6 q0,-7 6,-7 q6,0 6,7" fill="none" ${INK2}/><rect x="-11" y="-6" width="22" height="17" rx="3" fill="#9a6a3e" ${INK2}/><path d="M-11,0 h22" ${INK2}/>`,
     keychain: `<circle cx="-5" cy="-6" r="5.5" fill="none" stroke="#b9bcc0" stroke-width="2.6"/><rect x="-3" y="-3" width="15" height="15" rx="3" fill="#e9c46a" ${INK2}/><rect x="0" y="0" width="9" height="6" fill="#7fa6c9"/>`,
+    bowl: `<path d="M-12,-1 h24 q-1,12 -12,12 q-11,0 -12,-12 Z" fill="#c8423b" ${INK2}/><path d="M-8,-1 q2,-5 6,-3 q3,-5 7,-1 q4,-2 4,4" fill="#e9c46a" ${INK2}/><path d="M4,-12 l7,9 M9,-13 l5,10" ${INK2}/>`,
+    cup: `<path d="M-9,-2 h16 l-2,13 h-12 Z" fill="#f4efe4" ${INK2}/><path d="M7,1 q6,0 5,5 q-1,4 -6,3" fill="none" ${INK2}/><path d="M-4,-6 q-3,-4 0,-8 M2,-6 q-3,-4 0,-8" fill="none" ${INK2}/>`,
     sprout: `<path d="M-8,3 h16 l-2,9 h-12 z" fill="#b8643f" ${INK2}/><path d="M0,3 v-8" ${INK2}/><path d="M0,-4 q-9,-1 -9,-8 q8,0 9,8 z M0,-6 q8,-1 9,-8 q-9,0 -9,8 z" fill="#7f9c6a" ${INK2}/>`,
     pencil: `<path d="M-9,9 l3,-8 l11,-11 l5,5 l-11,11 z" fill="#e9c46a" ${INK2}/><path d="M-9,9 l3,-8 l5,5 z" fill="#f1e6d2" ${INK2}/><path d="M5,-10 l5,5" stroke="#e86f8a" stroke-width="3"/>`
   };

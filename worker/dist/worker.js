@@ -97,6 +97,8 @@ var KINDS = [
   { id: "soap", label: "Soap & body care", display: "soap" },
   { id: "jewelry", label: "Jewelry", display: "jewelry" },
   { id: "accessories", label: "Accessories", display: "accessories" },
+  { id: "drinks", label: "Coffee, lemonade & drinks", display: "drinks" },
+  { id: "food", label: "Meals, snacks & spices", display: "food" },
   { id: "ceramics", label: "Ceramics & pottery", display: "ceramics" },
   { id: "art", label: "Art, prints & photography", display: "art" },
   { id: "textiles", label: "Textiles, sewing & gifts", display: "textiles" },
@@ -162,7 +164,7 @@ var MAX_PHOTOS = 6;
 var MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 var IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 var SESSION_HOURS = 12;
-var DISPLAYS = ["sweets", "bakery", "honey", "candles", "soap", "jewelry", "accessories", "ceramics", "art", "textiles", "leather", "plants", "services"];
+var DISPLAYS = ["sweets", "bakery", "honey", "candles", "soap", "jewelry", "accessories", "drinks", "food", "ceramics", "art", "textiles", "leather", "plants", "services"];
 var nowIso = () => (/* @__PURE__ */ new Date()).toISOString();
 var uid = () => crypto.randomUUID();
 function json(data, status = 200, headers = {}) {
