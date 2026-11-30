@@ -62,7 +62,8 @@ export function cleanUrl(v) {
 export function socialUrl(v, host) {
   const s = text(v, 200);
   if (!s) return '';
-  if (/^https?:\/\//i.test(s) || s.includes('.')) {
+  // a link (has a scheme, a slash or the site's name); otherwise a handle, which may contain dots
+  if (/^https?:\/\//i.test(s) || s.includes('/') || s.toLowerCase().includes(host)) {
     const u = cleanUrl(s);
     return u && new URL(u).hostname.replace(/^www\./, '').endsWith(host) ? u : '';
   }
@@ -312,6 +313,9 @@ async function createApplication(request, env) {
   if (v.area.length < 3) errors.area = 'Say where you serve customers (no street address needed).';
   if (v.public_email && !isEmail(v.public_email)) errors.public_email = 'This email address does not look right.';
   if (v.first_name.length < 1) errors.first_name = 'Enter your first name.';
+  for (const [k, host, label] of [['instagram', 'instagram.com', 'Instagram'], ['facebook', 'facebook.com', 'Facebook'], ['tiktok', 'tiktok.com', 'TikTok']]) {
+    if (text(form.get(k), 200) && !v[k]) errors[k] = `Enter a ${label} handle (@name) or a ${host} link.`;
+  }
   if (![v.public_email, v.public_phone, v.website, v.order_url, v.instagram, v.facebook, v.tiktok].some(Boolean)) {
     errors.public_email = 'Add at least one way for neighbors (and us) to reach your business: an email, phone, website or social account.';
   }
@@ -431,9 +435,11 @@ async function adminUpdate(request, env, id) {
   const textFields = { name: 80, type_label: 80, summary: 160, description: 1500, area: 160, first_name: 40, notes: 8000 };
   for (const [k, max] of Object.entries(textFields)) if (k in body) set[k] = text(body[k], max);
   for (const k of ['website', 'order_url']) if (k in body) set[k] = cleanUrl(body[k]);
-  if ('instagram' in body) set.instagram = socialUrl(body.instagram, 'instagram.com');
-  if ('facebook' in body) set.facebook = socialUrl(body.facebook, 'facebook.com');
-  if ('tiktok' in body) set.tiktok = socialUrl(body.tiktok, 'tiktok.com');
+  for (const [k, host, label] of [['instagram', 'instagram.com', 'Instagram'], ['facebook', 'facebook.com', 'Facebook'], ['tiktok', 'tiktok.com', 'TikTok']]) {
+    if (!(k in body)) continue;
+    set[k] = socialUrl(body[k], host);
+    if (text(body[k], 200) && !set[k]) errors[k] = `Enter a ${label} handle (@name) or a ${host} link.`;
+  }
   if ('public_phone' in body) set.public_phone = phone(body.public_phone);
   if ('public_email' in body) {
     set.public_email = text(body.public_email, 160);

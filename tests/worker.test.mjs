@@ -274,3 +274,24 @@ test('product showcase: add up to 4, public on the street, renew, reminders and 
   await call(env, 'DELETE', `/api/admin/businesses/${id}/showcase/${detail.showcase[0].id}`, { token });
   assert.equal(env.PHOTOS.store.size, before - 2);
 });
+
+test('social handles with dots are kept; links to other sites are refused with a message', () => {
+  assert.equal(socialUrl('@buckle.and.brew', 'instagram.com'), 'https://www.instagram.com/buckle.and.brew');
+  assert.equal(socialUrl('wild.bloom_baking', 'instagram.com'), 'https://www.instagram.com/wild.bloom_baking');
+  assert.equal(socialUrl('instagram.com/rad.mags', 'instagram.com'), 'https://instagram.com/rad.mags');
+  assert.equal(socialUrl('https://www.instagram.com/meringue.suisse/?igsh=abc', 'instagram.com'), 'https://www.instagram.com/meringue.suisse/?igsh=abc');
+  assert.equal(socialUrl('https://evil.example/x', 'instagram.com'), '');
+});
+
+test('admin: an invalid social link is reported, not silently erased', async () => {
+  const env = fakeEnv();
+  const token = await login(env);
+  await call(env, 'POST', '/api/applications', { form: applicationForm() });
+  const id = (await jsonOf(await call(env, 'GET', '/api/admin/businesses', { token }))).businesses[0].id;
+  let r = await call(env, 'PATCH', `/api/admin/businesses/${id}`, { token, body: { instagram: '@valley.sourdough' } });
+  assert.equal(r.status, 200);
+  assert.equal((await jsonOf(await call(env, 'GET', `/api/admin/businesses/${id}`, { token }))).business.instagram, 'https://www.instagram.com/valley.sourdough');
+  r = await call(env, 'PATCH', `/api/admin/businesses/${id}`, { token, body: { instagram: 'https://example.com/me' } });
+  assert.equal(r.status, 422);
+  assert.match((await jsonOf(r)).fields.instagram, /Instagram handle/);
+});

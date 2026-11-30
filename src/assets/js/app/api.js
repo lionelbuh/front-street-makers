@@ -151,7 +151,7 @@ const tidyUrl = (v) => {
 const social = (v, host) => {
   const s = String(v || '').trim();
   if (!s) return '';
-  if (/^https?:\/\//i.test(s) || s.includes('.')) return tidyUrl(s);
+  if (/^https?:\/\//i.test(s) || s.includes('/') || s.toLowerCase().includes(host)) return tidyUrl(s);
   return `https://www.${host}/${host === 'tiktok.com' ? '@' : ''}${s.replace(/^@/, '')}`;
 };
 async function fileToDataUrl(file, max = 900) {
