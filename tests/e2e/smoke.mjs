@@ -194,7 +194,7 @@ await check('showcase: products added in the admin appear beside the chalet and 
   await page.click('#enter');
   await page.waitForFunction(() => document.getElementById('entrance').hidden);
   await page.waitForTimeout(900); // the street glides a little after walking in
-  await page.locator('.stall:has(.chalet-show)').first().click({ force: true });
+  await page.locator('.stall:has(.chalet-show)').first().dispatchEvent('click'); // passers-by may stand in front of it
   await page.waitForSelector('#profile[open] .showcase');
   assert.match(await page.textContent('#profile .showcase'), /This month on Front Street[\s\S]*Country loaf[\s\S]*\$9/);
   if (shots) await page.screenshot({ path: 'test-results/showcase.png' });
