@@ -46,6 +46,18 @@ export function todayInTemecula(now = new Date()) {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+/**
+ * The Temecula calendar day of a stored timestamp. Approvals are saved in UTC,
+ * so one made on a Temecula evening already carries tomorrow's UTC date.
+ * Plain YYYY-MM-DD values are returned unchanged.
+ */
+export function dayInTemecula(stamp) {
+  const s = String(stamp || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  return isNaN(d) ? s.slice(0, 10) : todayInTemecula(d);
+}
+
 export function addDays(dateStr, n) {
   const d = new Date((dayNumber(dateStr) + n) * 86400000);
   return d.toISOString().slice(0, 10);
@@ -93,7 +105,7 @@ export function featuredForDate(businesses, settings, date) {
     const today = dayNumber(date);
     const fresh = businesses
       .filter((b) => b.publishedAt)
-      .map((b) => ({ id: b.id, age: today - dayNumber(String(b.publishedAt).slice(0, 10)) }))
+      .map((b) => ({ id: b.id, age: today - dayNumber(dayInTemecula(b.publishedAt)) }))
       .filter((b) => b.age >= 0 && b.age < s.newDays)
       .sort((a, b) => a.age - b.age || (a.id < b.id ? -1 : 1));
     let taken = 0;

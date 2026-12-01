@@ -102,3 +102,12 @@ test('dayNumber and addDays agree', () => {
   assert.equal(dayNumber(addDays('2026-02-27', 3)) - dayNumber('2026-02-27'), 3);
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
 });
+
+test('an approval on a Temecula evening counts as that day, not the next UTC day', async () => {
+  const { dayInTemecula } = await import('../src/assets/js/app/rotation.js');
+  // 7:30 pm in Temecula on Nov 30 is already Dec 1 in UTC
+  assert.equal(dayInTemecula('2026-12-01T03:30:00.000Z'), '2026-11-30');
+  assert.equal(dayInTemecula('2026-11-30'), '2026-11-30');
+  const r = featuredForDate([{ id: 'late', publishedAt: '2026-12-01T03:30:00.000Z' }, ...biz(20)], { count: 5, newDays: 14, newMax: 3 }, '2026-11-30');
+  assert.equal(r.reasons.late, 'new', 'gets its welcome spot the same evening');
+});

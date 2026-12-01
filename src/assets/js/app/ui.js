@@ -1,7 +1,7 @@
 /* Shared UI pieces: escaping, profile rendering, directory cards, page chrome. */
 import { CATEGORIES, KIND_BY_ID } from './catalog.js';
 import { DEMO_MODE } from './config.js';
-import { dayNumber, todayInTemecula } from './rotation.js';
+import { dayNumber, todayInTemecula, dayInTemecula } from './rotation.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -18,7 +18,7 @@ export const businessHref = (b) => `${root()}business/${encodeURIComponent(b.slu
 
 export function isNew(b, days = 30) {
   if (!b.publishedAt) return false;
-  const age = dayNumber(todayInTemecula()) - dayNumber(String(b.publishedAt).slice(0, 10));
+  const age = dayNumber(todayInTemecula()) - dayNumber(dayInTemecula(b.publishedAt));
   return age >= 0 && age < days;
 }
 

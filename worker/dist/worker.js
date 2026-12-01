@@ -24,6 +24,12 @@ function todayInTemecula(now = /* @__PURE__ */ new Date()) {
   const get = (t) => parts.find((p) => p.type === t).value;
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
+function dayInTemecula(stamp) {
+  const s = String(stamp || "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  return isNaN(d) ? s.slice(0, 10) : todayInTemecula(d);
+}
 function addDays(dateStr, n) {
   const d = new Date((dayNumber(dateStr) + n) * 864e5);
   return d.toISOString().slice(0, 10);
@@ -56,7 +62,7 @@ function featuredForDate(businesses, settings, date) {
   for (const p of s.pins) if (p.from <= date && date <= p.to) add(p.id, "pinned");
   if (s.newDays > 0 && s.newMax > 0) {
     const today = dayNumber(date);
-    const fresh = businesses.filter((b) => b.publishedAt).map((b) => ({ id: b.id, age: today - dayNumber(String(b.publishedAt).slice(0, 10)) })).filter((b) => b.age >= 0 && b.age < s.newDays).sort((a, b) => a.age - b.age || (a.id < b.id ? -1 : 1));
+    const fresh = businesses.filter((b) => b.publishedAt).map((b) => ({ id: b.id, age: today - dayNumber(dayInTemecula(b.publishedAt)) })).filter((b) => b.age >= 0 && b.age < s.newDays).sort((a, b) => a.age - b.age || (a.id < b.id ? -1 : 1));
     let taken = 0;
     for (const b of fresh) {
       if (taken >= s.newMax) break;
