@@ -1010,7 +1010,7 @@ a { color: var(--lake); }
   background: repeating-linear-gradient(90deg, var(--c0) 0 calc(var(--w) / 12), var(--c1) calc(var(--w) / 12) calc(var(--w) / 6)); filter: brightness(.82); }
 /* what hangs on each wall */
 .room-hang { position: absolute; left: 6%; right: 6%; top: 24%; height: 46%; display: flex; justify-content: center; align-items: center; gap: 7%; }
-.room-back .room-hang { top: 26%; height: 50%; left: 4%; right: 4%; }
+.room-back .room-hang { top: 8%; height: 46%; left: 4%; right: 4%; }
 .room-sign { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); max-width: 80%; padding: .25em .8em; background: #efe3c8; color: #3b2f25; border: 4px solid #5e4430; border-radius: 6px;
   font: 400 clamp(14px, 3.4vw, 26px)/1.1 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 12px rgba(0,0,0,.35); }
 .room-counter { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(#b38a60 0 14%, var(--c2) 14%); box-shadow: 0 -4px 8px rgba(0,0,0,.25); }
@@ -1026,3 +1026,22 @@ a { color: var(--lake); }
 .room-left .room-hang, .room-right .room-hang { gap: 9%; }
 .room-left .photo, .room-right .photo { flex-basis: 40% !important; }
 .profile.inside .room + .hint, .profile.inside .room ~ .hint { margin-top: -10px; }
+
+/* ---------- inside the chalet: a few furnishings and the maker ---------- */
+.room-back .room-sign { top: auto; bottom: 14%; font-size: clamp(11px, 2.6vw, 20px); border-width: 3px; }
+.room-counter { z-index: 2; }
+.room-maker { position: absolute; left: 50%; bottom: 13%; width: 18%; height: 40%; transform: translateX(-50%); transform-origin: 50% 100%; z-index: 1; overflow: visible; animation: maker-sway 3.4s ease-in-out infinite alternate; }
+.room-wave { transform-box: view-box; transform-origin: 76px 102px; animation: maker-wave 5s ease-in-out infinite; }
+@keyframes maker-sway { from { transform: translateX(-50%) rotate(-1.6deg); } to { transform: translateX(-50%) rotate(1.6deg); } }
+@keyframes maker-wave { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(-16deg); } 70% { transform: rotate(10deg); } 78% { transform: rotate(-16deg); } 86% { transform: rotate(6deg); } }
+.room-plant { position: absolute; bottom: 19%; width: 9%; height: 15%; z-index: 3; }
+.room-plant.l { left: 4%; } .room-plant.r { right: 4%; }
+/* a lantern hanging from the awning, halfway in */
+.room-lantern { left: -2.4%; top: calc(var(--h) / -2); width: 4.8%; height: 22%; display: flex; flex-direction: column; align-items: center; transform: translateZ(calc(var(--d) * -.45)); width: calc(var(--w) * .05); left: calc(var(--w) * -.025); height: calc(var(--h) * .26); }
+.room-lantern .rl-cord { flex: 1; width: 2px; background: #2b1d14; }
+.room-lantern svg { width: 100%; height: auto; flex: none; transform-origin: 50% 0; animation: lantern-swing 4s ease-in-out infinite alternate; }
+.room-lantern .rl-glow { position: absolute; bottom: -20%; left: 50%; width: 260%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,214,140,.35), rgba(255,180,80,0) 65%); pointer-events: none; }
+@keyframes lantern-swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+/* crates on the floor, low and close to the left wall, under the photos */
+.room-crate { width: calc(var(--w) * .1); height: calc(var(--w) * .09); left: calc(var(--w) * -.43); top: calc(var(--h) / 2 - var(--w) * .09); transform: translateZ(calc(var(--d) * -.35)); }
+@media (prefers-reduced-motion: reduce) { .room-maker, .room-wave, .room-lantern svg { animation: none; } }
