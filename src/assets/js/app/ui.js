@@ -180,6 +180,7 @@ function stepInside(dlg, b) {
   const inner = $('.dialog-inner', dlg);
   if (!$('.inside-awning', dlg)) inner.insertAdjacentHTML('afterbegin', '<div class="inside-awning" aria-hidden="true"></div>');
   const body = $('#profile-body');
+  buildRoom(dlg, b, body);
   // the story on one pinned note
   const story = [$('.profile-summary', body), $('.profile-description', body)].filter(Boolean);
   if (story.length) {
@@ -205,6 +206,39 @@ function stepInside(dlg, b) {
     setTimeout(() => { if (doors.parentNode) doors.parentNode.removeChild(doors); }, 1200);
   }
 }
+/*
+ * A 3D room: back wall, two side walls, floor and an awning ceiling, drawn
+ * with CSS 3D transforms. Up to six photos hang on the three walls.
+ */
+const WALLS_FOR = { 1: 'B', 2: 'BB', 3: 'BLR', 4: 'BBLR', 5: 'BBLLR', 6: 'BBLLRR' };
+function buildRoom(dlg, b, body) {
+  const figures = $$('.photos .photo', body).slice(0, 6);
+  const room = document.createElement('div');
+  room.className = 'room';
+  room.innerHTML = `<div class="room-box">
+      <div class="room-wall room-back"><span class="room-sign">${esc(b.name)}</span><div class="room-hang"></div><div class="room-counter"></div></div>
+      <div class="room-wall room-left"><div class="room-hang"></div></div>
+      <div class="room-wall room-right"><div class="room-hang"></div></div>
+      <div class="room-floor"></div><div class="room-ceiling"></div>
+    </div>`;
+  const plan = WALLS_FOR[figures.length] || '';
+  const wall = { B: $('.room-back .room-hang', room), L: $('.room-left .room-hang', room), R: $('.room-right .room-hang', room) };
+  figures.forEach((f, i) => wall[plan[i]].appendChild(f));
+  const photos = $('.photos', body);
+  if (photos) photos.parentNode.removeChild(photos);
+  body.prepend(room);
+  // size the box to the frame: the front opening is the room's own size
+  const fit = () => {
+    const w = room.clientWidth, h = room.clientHeight;
+    room.style.setProperty('--w', w + 'px');
+    room.style.setProperty('--h', h + 'px');
+    room.style.setProperty('--d', Math.round(w * 0.95) + 'px');
+  };
+  fit();
+  requestAnimationFrame(fit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(room);
+}
+
 function leaveInside(dlg) {
   dlg.classList.remove('inside');
   $$('.inside-awning, .inside-doors', dlg).forEach((n) => n.parentNode.removeChild(n));

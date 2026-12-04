@@ -987,3 +987,42 @@ a { color: var(--lake); }
 .inside-doors .door.r { transform-origin: right center; animation: door-r .95s cubic-bezier(.5,0,.2,1) .1s forwards; }
 @keyframes door-l { to { transform: rotateY(-100deg); opacity: 0; } }
 @keyframes door-r { to { transform: rotateY(100deg); opacity: 0; } }
+
+/* ---------- inside the chalet: the 3D room (back, left and right walls) ---------- */
+.room { position: relative; height: clamp(260px, 62vw, 420px); margin: 0 calc(-1 * clamp(16px, 4vw, 34px)); perspective: 700px; perspective-origin: 50% 46%; overflow: hidden; background: #3a2a1e; }
+.room-box { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.room-box > * { position: absolute; backface-visibility: hidden; }
+.room-wall {
+  height: var(--h); top: calc(var(--h) / -2);
+  background-color: #8a6040;
+  background-image: linear-gradient(90deg, rgba(0,0,0,.2) 0 2px, transparent 2px), linear-gradient(rgba(255,235,200,.06), rgba(0,0,0,.12));
+  background-size: 38px 100%, 100% 100%;
+}
+.room-back { width: var(--w); left: calc(var(--w) / -2); transform: translateZ(calc(var(--d) * -1)); }
+.room-left { width: var(--d); left: calc(var(--w) / -2); transform-origin: left center; transform: rotateY(90deg); background-color: #7a5436; }
+.room-right { width: var(--d); left: calc(var(--w) / 2 - var(--d)); transform-origin: right center; transform: rotateY(-90deg); background-color: #7a5436; }
+.room-left::after, .room-right::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.room-left::after { background: linear-gradient(90deg, rgba(0,0,0,.05), rgba(0,0,0,.3)); }
+.room-right::after { background: linear-gradient(270deg, rgba(0,0,0,.05), rgba(0,0,0,.3)); }
+.room-floor { width: var(--w); height: var(--d); left: calc(var(--w) / -2); top: calc(var(--h) / 2 - var(--d)); transform-origin: bottom center; transform: rotateX(90deg);
+  background: repeating-linear-gradient(90deg, #5e4430 0 46px, #4a3426 46px 48px); }
+.room-ceiling { width: var(--w); height: var(--d); left: calc(var(--w) / -2); top: calc(var(--h) / -2); transform-origin: top center; transform: rotateX(-90deg);
+  background: repeating-linear-gradient(90deg, var(--c0) 0 calc(var(--w) / 12), var(--c1) calc(var(--w) / 12) calc(var(--w) / 6)); filter: brightness(.82); }
+/* what hangs on each wall */
+.room-hang { position: absolute; left: 6%; right: 6%; top: 24%; height: 46%; display: flex; justify-content: center; align-items: center; gap: 7%; }
+.room-back .room-hang { top: 26%; height: 50%; left: 4%; right: 4%; }
+.room-sign { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); max-width: 80%; padding: .25em .8em; background: #efe3c8; color: #3b2f25; border: 4px solid #5e4430; border-radius: 6px;
+  font: 400 clamp(14px, 3.4vw, 26px)/1.1 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 12px rgba(0,0,0,.35); }
+.room-counter { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(#b38a60 0 14%, var(--c2) 14%); box-shadow: 0 -4px 8px rgba(0,0,0,.25); }
+/* framed photos on the walls */
+.profile.inside .room .photo { flex: 0 1 44%; height: 100%; aspect-ratio: auto; border: 6px solid #4a3426; padding: 4px; margin: 0; background: #fbf8f2; overflow: visible;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.25), 0 8px 14px rgba(0,0,0,.45); transform: none; }
+.profile.inside .room .photo:nth-child(odd) { transform: rotate(-1.5deg); }
+.profile.inside .room .photo:nth-child(even) { transform: rotate(1.5deg); }
+.profile.inside .room .photo-open, .profile.inside .room .photo img, .profile.inside .room .photo svg { width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; object-fit: cover; }
+.profile.inside .room .photo::before { top: -22px; height: 16px; }
+.profile.inside .room .photo::after { top: -26px; width: 8px; height: 8px; margin-left: -4px; }
+.profile.inside .room .photo figcaption { display: none; }
+.room-left .room-hang, .room-right .room-hang { gap: 9%; }
+.room-left .photo, .room-right .photo { flex-basis: 40% !important; }
+.profile.inside .room + .hint, .profile.inside .room ~ .hint { margin-top: -10px; }
