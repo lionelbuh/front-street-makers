@@ -158,6 +158,7 @@ export function openProfile(b, list = [b]) {
   dialogList = list;
   dialogIndex = list.indexOf(b);
   $('#profile-body').innerHTML = profileHtml(b);
+  stepInside(dlg, b);
   dlg.setAttribute('aria-labelledby', 'profile-title');
   $('#profile-nav').hidden = list.length < 2;
   $('#profile-pos').textContent = `${dialogIndex + 1} of ${list.length}`;
@@ -165,8 +166,53 @@ export function openProfile(b, list = [b]) {
   $('.dialog-inner', dlg).scrollTop = 0;
 }
 
+/*
+ * "Inside the chalet": the profile opens like stepping into the stall. The
+ * shutters swing open, the awning hangs at the top, the name is on a carved
+ * sign, the story is a note pinned to the wall, photos hang in frames, the
+ * facts are on a chalkboard and the contacts sit on the counter.
+ */
+function stepInside(dlg, b) {
+  const st = b.stall || {};
+  const c = Array.isArray(st.colors) && st.colors.length === 3 ? st.colors : ['#C8902E', '#F2E6CC', '#7C4A2A'];
+  dlg.classList.add('inside');
+  ['--c0', '--c1', '--c2'].forEach((v, i) => dlg.style.setProperty(v, c[i]));
+  const inner = $('.dialog-inner', dlg);
+  if (!$('.inside-awning', dlg)) inner.insertAdjacentHTML('afterbegin', '<div class="inside-awning" aria-hidden="true"></div>');
+  const body = $('#profile-body');
+  // the story on one pinned note
+  const story = [$('.profile-summary', body), $('.profile-description', body)].filter(Boolean);
+  if (story.length) {
+    const note = document.createElement('div');
+    note.className = 'inside-note';
+    story[0].before(note);
+    story.forEach((p) => note.appendChild(p));
+  }
+  // the contacts and the note on the counter
+  const pageLink = $('a.section-link', body);
+  const onCounter = [$('.links', body), $('.profile-note', body), pageLink ? pageLink.closest('p') : null].filter(Boolean);
+  if (onCounter.length) {
+    const counter = document.createElement('div');
+    counter.className = 'inside-counter';
+    onCounter[0].before(counter);
+    onCounter.forEach((p) => counter.appendChild(p));
+  }
+  // the shutters swing open, each time a stall is opened
+  $$('.inside-doors', dlg).forEach((d) => d.parentNode.removeChild(d));
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    dlg.insertAdjacentHTML('beforeend', '<div class="inside-doors" aria-hidden="true"><span class="door l"></span><span class="door r"></span></div>');
+    const doors = $('.inside-doors', dlg);
+    setTimeout(() => { if (doors.parentNode) doors.parentNode.removeChild(doors); }, 1200);
+  }
+}
+function leaveInside(dlg) {
+  dlg.classList.remove('inside');
+  $$('.inside-awning, .inside-doors', dlg).forEach((n) => n.parentNode.removeChild(n));
+}
+
 export function openFreeStall() {
   const dlg = $('#profile');
+  leaveInside(dlg);
   dialogIndex = -1;
   $('#profile-body').innerHTML = `
     <div class="profile-head">
