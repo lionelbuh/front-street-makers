@@ -761,8 +761,22 @@
       s += `<path d="M-2,121 L120,16 L242,121 L236,124 q-6,8 -10,0 q-5,7 -10,-2 L120,30 L22,113 q-4,9 -10,2 q-5,7 -10,-1 Z" fill="#f7f5f0"/>`;
     }
     // carved name board in the gable
-    s += rect(46, 76, 148, 30, 'rx="4" fill="#efe3c8" stroke="#5a4130" stroke-width="3"');
-    s += `<text x="120" y="${n(91 + fs * 0.35)}" text-anchor="middle" font-size="${n(fs)}" class="stall-name">${esc(name)}</text>`;
+    // names of more than three words go on two lines, on a taller board
+    const words = name.split(/\s+/).filter(Boolean);
+    if (words.length > 3) {
+      let best = 1, diff = Infinity;
+      for (let k = 1; k < words.length; k++) {
+        const d = Math.abs(words.slice(0, k).join(' ').length - words.slice(k).join(' ').length);
+        if (d < diff) { diff = d; best = k; }
+      }
+      const lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+      const fs2 = Math.min(17, 250 / Math.max(8, Math.max(...lines.map((l) => l.length))));
+      s += rect(40, 62, 160, 50, 'rx="5" fill="#efe3c8" stroke="#5a4130" stroke-width="3"');
+      lines.forEach((l, i) => (s += `<text x="120" y="${n(83 + i * (fs2 + 4) - (fs2 - 12) * 0.2)}" text-anchor="middle" font-size="${n(fs2)}" class="stall-name">${esc(l)}</text>`));
+    } else {
+      s += rect(46, 76, 148, 30, 'rx="4" fill="#efe3c8" stroke="#5a4130" stroke-width="3"');
+      s += `<text x="120" y="${n(91 + fs * 0.35)}" text-anchor="middle" font-size="${n(fs)}" class="stall-name">${esc(name)}</text>`;
+    }
     // fir garland with red bows and bulbs along the eaves
     let gar = 'M22,118', bul = '', bulG = '';
     for (let i = 0; i < 4; i++) gar += ` q24.5,16 49,0`;
