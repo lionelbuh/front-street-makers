@@ -197,7 +197,8 @@ button { font: inherit; color: inherit; }
 .track {
   position: relative;
   height: 100%;
-  width: calc(var(--street-h) * 5140 / 820);
+  width: calc(var(--street-h) * 7020 / 820);
+  overflow: hidden; /* the parallax hills must not stretch the street past its end */
   background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 32%, var(--sky-3) 50%, var(--sky-4) 62%, var(--sky-4) 100%);
 }
 .layer { position: absolute; inset: 0; }

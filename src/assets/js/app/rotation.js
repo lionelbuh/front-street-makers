@@ -16,10 +16,10 @@
  * Every approved business stays in the directory whether featured or not.
  */
 
-export const STREET_SLOTS = 14; // two rows of seven chalets
-export const MAX_FEATURED = 13; // rotating businesses per day
+export const STREET_SLOTS = 20; // two rows of ten chalets
+export const MAX_FEATURED = 18; // rotating businesses per day
 export const MAX_ALWAYS = 2; // "always on the street" businesses, on top of the rotation (the total never exceeds STREET_SLOTS)
-export const DEFAULT_SETTINGS = Object.freeze({ count: 13, newDays: 14, newMax: 3, seed: 'temecula', pins: [], always: [], showcaseDays: 28 });
+export const DEFAULT_SETTINGS = Object.freeze({ count: 18, newDays: 14, newMax: 3, seed: 'temecula', pins: [], always: [], showcaseDays: 28 });
 export const SHOWCASE_MAX = 4; // products per business
 export const SHOWCASE_REMIND_DAYS = 5; // the reminder comes this many days before a showcase ends
 

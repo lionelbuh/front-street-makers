@@ -19,18 +19,18 @@
   const BASE = 470; // bottom of building facades / top of boardwalk
   const WALK_H = 18;
   const GATE_W = 1500; // width of the gateway (perspective) panel
-  // Two rows of chalets, seven columns: the front row stands on the promenade,
+  // Two rows of chalets, ten columns: the front row stands on the promenade,
   // the back row a little further away, offset half a column and never quite
   // aligned (a small fixed jitter), like a real market square.
-  const COLS = 7;
+  const COLS = 10;
   const COL_START = 380;
   const COL_GAP = 640;
   const STALL_W = 330; // front-row chalet
   const STALL_H = 412;
   const STALL_BOTTOM = 706;
   const BACK_W = 262, BACK_H = 328, BACK_BOTTOM = 598;
-  const W = COL_START + 320 + (COLS - 1) * COL_GAP + 600; // 5140
-  const JIT = [[-18, 4], [22, -6], [-10, 8], [26, 0], [-24, -4], [12, 6], [-6, -8], [20, 3], [-22, 7], [8, -3], [16, 5], [-14, -7], [24, 2], [-8, 6]];
+  const W = COL_START + 320 + (COLS - 1) * COL_GAP + 600; // 7020
+  const JIT = [[-18, 4], [22, -6], [-10, 8], [26, 0], [-24, -4], [12, 6], [-6, -8], [20, 3], [-22, 7], [8, -3], [16, 5], [-14, -7], [24, 2], [-8, 6], [-20, -5], [14, 7], [-12, 3], [18, -6], [6, 8], [-26, -2]];
   const slotsList = [];
   for (let c = 0; c < COLS; c++) {
     [['front', 0, STALL_W, STALL_H, STALL_BOTTOM], ['back', 320, BACK_W, BACK_H, BACK_BOTTOM]].forEach(([row, dx, w, h, bottom]) => {
@@ -1351,7 +1351,15 @@
       ['theater', 440],
       ['woodClock', 400],
       ['tree', 180],
-      ['ff', 240, { color: '#d8cdb6', parapet: 'peak' }]
+      ['ff', 240, { color: '#d8cdb6', parapet: 'peak' }],
+      ['victorian', 360],
+      ['mercantile', 380],
+      ['tree', 150],
+      ['bank1914', 400],
+      ['cross', 220, 'MAIN ST'],
+      ['hotelTemecula', 520],
+      ['welty', 360],
+      ['tree', 160]
     ];
     let x = 0;
     let seed = 3;
