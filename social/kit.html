@@ -1,0 +1,238 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Front Street Makers social kit</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3eee4;--surface:#fbf8f2;--ink:#1c1b19;--muted:#57524a;--accent:#b3121a;--plank:#5e4430;--sign:#efe3c8;
+ --serif:'Fraunces',Georgia,serif;--display:'Young Serif',Georgia,serif;--body:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:#000}
+#v{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--body)}
+#v.c{height:1350px}
+.L{position:absolute;inset:0;opacity:0}
+.bleed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kick{font:800 30px/1 var(--body);letter-spacing:.26em;color:var(--accent);text-transform:uppercase}
+.rule{border-top:5px solid var(--ink);border-bottom:2px solid var(--ink);height:11px}
+.card{position:absolute;left:80px;right:80px;padding:36px 46px 40px;background:rgba(251,248,242,.97);border:4px solid var(--ink);box-shadow:14px 14px 0 rgba(28,27,25,.9);text-align:center}
+.card .t{font:600 68px/1.1 var(--serif);letter-spacing:-.02em}.card .t em{color:var(--accent)}
+.card .kick{font-size:24px;margin-bottom:18px}
+.url{display:inline-block;font:700 60px/1 var(--serif);border-bottom:8px solid var(--accent);padding-bottom:12px}
+.sign{display:inline-block;background:var(--sign);border:11px solid var(--plank);border-radius:22px;padding:28px 54px 34px;font:400 96px/1.06 var(--display);color:#3b2f25;box-shadow:0 22px 44px rgba(0,0,0,.4);max-width:920px}
+.handle{display:inline-block;margin-top:34px;font:700 46px/1 var(--body);color:#fbf8f2;background:rgba(28,27,25,.72);padding:16px 26px;border-radius:999px}
+.frame{position:absolute;background:var(--surface);padding:22px;box-shadow:0 30px 60px rgba(0,0,0,.32)}
+.frame div{width:100%;height:100%;overflow:hidden}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.band{display:inline-block;background:var(--accent);color:#fbf8f2;font:800 56px/1 var(--body);letter-spacing:.22em;padding:28px 42px 26px}
+.mid{position:absolute;left:0;right:0;text-align:center}
+.end{display:grid;place-content:center;text-align:center;padding:0 90px;background:var(--bg)}
+.tap{font:700 40px/1.2 var(--body);color:var(--ink)}
+.prod{position:absolute;width:290px;background:var(--surface);padding:14px 14px 18px;box-shadow:0 20px 40px rgba(0,0,0,.25);text-align:left}
+.prod img{width:100%;height:262px;object-fit:cover;display:block}
+.prod b{display:block;font:600 34px/1.15 var(--serif);margin-top:14px}
+.prod span{display:inline-block;margin-top:10px;background:#d9b98a;color:#3b2f25;font:800 34px/1 var(--body);padding:6px 12px;border-radius:3px}
+</style></head><body><div id="v"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const TYPE = Q.get('type') || 'mtm';
+const v = document.getElementById('v');
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const back = (x) => { x = Math.max(0, Math.min(1, x)); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const win = (t, a, b, f = 0.25) => Math.min(span(t, a - f, a), 1 - span(t, b, b + f)); // scene visibility
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = (s) => v.querySelector(s);
+const pad = (i) => String(i).padStart(4, '0');
+const EMBLEM = 'img/emblem.png';
+let M = null, MARKET = null;
+// show element: fade + rise
+function show(el, k, rise = 40) { el.style.opacity = ease(k); el.style.transform = `translateY(${(1 - ease(k)) * rise}px)`; }
+// a recorded clip of the real site, frame by frame
+const clipCount = {};
+async function clipFrame(img, name, t) {
+  const n = clipCount[name];
+  const i = Math.max(1, Math.min(n, Math.floor(t * 30) + 1));
+  const src = `clips/${name}/${pad(i)}.jpg`;
+  if (img.getAttribute('src') !== src) { img.src = src; await img.decode().catch(() => {}); }
+}
+const SCENES = {};
+async function setup() {
+  MARKET = await (await fetch('market.json')).json();
+  if (Q.get('m')) M = await (await fetch(`makers/${Q.get('m')}.json`)).json();
+  Object.assign(clipCount, await (await fetch('clips/index.json')).json());
+  await SCENES[TYPE].build();
+  await Promise.all([...v.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+  await document.fonts.ready;
+}
+const P = (i) => M.photos[(M.photoOrder || [1, 2, 3, 4])[i] - 1];
+
+/* ================= MEET THE MAKERS (13.2 s) ================= */
+SCENES.mtm = {
+  dur: 13.2,
+  async build() {
+    const two = M.name.split(' ').length > 2;
+    v.innerHTML = `
+    <div class="L" id="A"><img class="bleed" src="${P(0)}" style="filter:blur(22px) brightness(.5);transform:scale(1.12)">
+      <div class="mid" style="top:330px"><div id="a1"><span class="band">MEET THE MAKERS</span></div>
+        <div id="a2" style="font:italic 600 44px/1 var(--serif);color:var(--sign);margin-top:30px">No. ${String(M.episode).padStart(2, '0')} · Front Street Makers</div></div>
+      <div class="mid" style="top:${two ? 760 : 820}px"><div id="a3"><span class="sign">${esc(M.name)}</span></div>
+        <div id="a4" style="margin-top:46px;font:600 52px/1.2 var(--serif);color:#fbf8f2">${esc(M.line)} · ${esc(M.city)}</div>
+        <div id="a5"><span class="handle">${esc(M.handle)}</span></div></div></div>
+    <div class="L" id="B"><div class="frame" id="b1" style="left:80px;top:290px;width:920px;height:1010px;transform:rotate(-2deg)"><div><img id="b1i" src="${P(0)}"></div></div>
+      <div class="card" id="b2" style="top:1350px"><div class="t" style="font-size:${M.quote.length > 70 ? 50 : 60}px">“${esc(M.quote)}”</div>
+      <div style="margin-top:22px;font:700 30px/1 var(--body);color:var(--muted)">${esc(M.handle)}</div></div></div>
+    <div class="L" id="C">
+      <div class="frame" id="c1" style="left:60px;top:280px;width:620px;height:660px"><div><img src="${P(1)}"></div></div>
+      <div class="frame" id="c2" style="left:420px;top:760px;width:600px;height:640px"><div><img src="${P(2)}"></div></div>
+      <div class="frame" id="c3" style="left:100px;top:1170px;width:560px;height:380px"><div><img src="${P(3)}"></div></div></div>
+    <div class="L" id="D"><img class="bleed" id="dclip">
+      <div class="card" id="d1" style="top:280px"><div class="kick">Find them on Front Street</div><div class="t" style="font-size:58px">Their chalet is open on <em>FrontStreetMakers.com</em></div></div></div>
+    <div class="L end" id="E">
+      <div id="e1" class="kick" style="font-size:28px">Meet the Makers</div>
+      <div id="e2" style="font:600 92px/1.08 var(--serif);letter-spacing:-.03em;margin-top:36px">Visit <em style="color:var(--accent)">${esc(M.short)}</em><br>at the Market</div>
+      <div id="e3" style="margin-top:30px;font:700 44px/1 var(--body);color:var(--muted)">${esc(M.handle)}</div>
+      <div id="e4" style="margin-top:66px"><span class="url">FrontStreetMakers.com</span></div>
+      <div id="e5" style="margin-top:58px;font:italic 500 46px/1.3 var(--serif);color:var(--muted)">Discover local. Support local.</div>
+      <img id="e6" src="${EMBLEM}" style="width:130px;height:130px;border-radius:50%;margin:54px auto 0"></div>`;
+  },
+  async render(t) {
+    $('#A').style.opacity = win(t, 0, 2.6);
+    $('#a1').style.transform = `translateY(${(1 - back(span(t, 0.05, 0.5))) * -260}px)`;
+    show($('#a2'), span(t, 0.35, 0.75));
+    const k = span(t, 0.6, 1.05); $('#a3').style.opacity = ease(k * 2); $('#a3').style.transform = `scale(${0.8 + 0.2 * back(k)})`;
+    show($('#a4'), span(t, 0.95, 1.35)); show($('#a5'), span(t, 1.15, 1.55));
+    $('#B').style.opacity = win(t, 2.6, 5.4);
+    $('#b1').style.transform = `rotate(-2deg) translateY(${(1 - ease(span(t, 2.45, 2.95))) * 300}px)`;
+    $('#b1i').style.transform = `scale(${1 + 0.1 * span(t, 2.5, 5.6)})`;
+    show($('#b2'), span(t, 3.0, 3.45), 60);
+    $('#C').style.opacity = win(t, 5.4, 8.2);
+    [['#c1', 5.35, -3], ['#c2', 5.85, 2.5], ['#c3', 6.35, -1.5]].forEach(([s, a, r]) => {
+      const k = span(t, a, a + 0.45); const el = $(s);
+      el.style.opacity = ease(k * 1.6); el.style.transform = `rotate(${r + (1 - ease(k)) * 8}deg) scale(${1.25 - 0.25 * ease(k)})`;
+    });
+    $('#D').style.opacity = win(t, 8.2, 10.8);
+    if (t > 7.9 && t < 11.1) await clipFrame($('#dclip'), `chalet-${M.slug}`, t - 7.95);
+    show($('#d1'), span(t, 8.8, 9.25), 60);
+    $('#E').style.opacity = span(t, 10.55, 10.8);
+    ['#e1', '#e2', '#e3', '#e4', '#e5', '#e6'].forEach((s, i) => show($(s), span(t, 10.7 + i * 0.15, 11.1 + i * 0.15)));
+  }
+};
+
+/* ================= INTRO, pinned (14 s) ================= */
+SCENES.intro = {
+  dur: 14,
+  async build() {
+    v.innerHTML = `
+    <div class="L end" id="A" style="padding:0 90px">
+      <img id="a1" src="${EMBLEM}" style="width:240px;height:240px;border-radius:50%;margin:0 auto 50px">
+      <div id="a2" class="kick">Temecula · California</div>
+      <div id="a3" class="rule" style="margin:36px 0 44px"></div>
+      <div style="font:600 136px/1 var(--serif);letter-spacing:-.04em"><div id="a4">Front Street</div><div id="a5" style="color:var(--accent);font-style:italic;font-weight:500">Makers</div></div>
+      <div id="a6" class="rule" style="margin:44px 0 36px"></div>
+      <div id="a7" style="font:italic 500 58px/1.2 var(--serif);color:var(--muted)">Your local market, online</div></div>
+    <div class="L" id="B"><img class="bleed" id="bclip">
+      <div class="card" id="b1" style="top:1180px"><div class="kick">An online market for</div><div class="t">independent shops, home <em>makers</em> &amp; artisans</div></div></div>
+    <div class="L" id="C"><img class="bleed" id="cclip">
+      <div class="card" id="c1" style="top:1260px"><div class="t">Every business gets its own <em>chalet</em></div></div></div>
+    <div class="L" id="D"><img class="bleed" id="dclip">
+      <div class="card" id="d1" style="top:1300px"><div class="t">Step inside to discover their <em>products</em></div></div></div>
+    <div class="L end" id="E">
+      <img id="e1" src="${EMBLEM}" style="width:190px;height:190px;border-radius:50%;margin:0 auto 54px">
+      <div style="font:600 100px/1.12 var(--serif);letter-spacing:-.03em"><div id="e2">Discover local.</div><div id="e3">Support local.</div><div id="e4">Explore <em style="color:var(--accent)">Front Street Makers.</em></div></div>
+      <div id="e5" style="margin-top:76px"><span class="url">FrontStreetMakers.com</span></div>
+      <div id="e6" class="kick" style="margin-top:46px;color:var(--muted);font-size:26px">Makers from across Southern California</div></div>`;
+  },
+  async render(t) {
+    $('#A').style.opacity = win(t, 0, 2.4);
+    show($('#a1'), span(t, 0.05, 0.45)); show($('#a2'), span(t, 0.3, 0.65));
+    [['#a3', 0.5], ['#a6', 1.15]].forEach(([s, a]) => { const el = $(s); el.style.opacity = 1; el.style.transform = `scaleX(${ease(span(t, a, a + 0.45))})`; });
+    show($('#a4'), span(t, 0.7, 1.1)); show($('#a5'), span(t, 0.95, 1.35)); show($('#a7'), span(t, 1.35, 1.75));
+    $('#B').style.opacity = win(t, 2.4, 5.6);
+    if (t > 2.1 && t < 5.9) await clipFrame($('#bclip'), 'arch', t - 2.15);
+    show($('#b1'), span(t, 2.7, 3.15), 60);
+    $('#C').style.opacity = win(t, 5.6, 8.4);
+    if (t > 5.3 && t < 8.7) await clipFrame($('#cclip'), 'glide', t - 5.35);
+    show($('#c1'), span(t, 5.9, 6.35), 60);
+    $('#D').style.opacity = win(t, 8.4, 11.1);
+    if (t > 8.1 && t < 11.4) await clipFrame($('#dclip'), 'inside-meringue', t - 8.15);
+    show($('#d1'), span(t, 9.3, 9.75), 60);
+    $('#E').style.opacity = span(t, 10.85, 11.1);
+    ['#e1', '#e2', '#e3', '#e4', '#e5', '#e6'].forEach((s, i) => show($(s), span(t, 11.0 + i * 0.17, 11.4 + i * 0.17)));
+  }
+};
+
+/* ================= STORY · Sunday: explore the Market (10 s) ================= */
+SCENES['story-explore'] = {
+  dur: 10,
+  async build() {
+    v.innerHTML = `<div class="L" id="A" style="opacity:1"><img class="bleed" id="aclip">
+      <div class="card" id="a1" style="top:300px"><div class="kick">Sunday stroll</div><div class="t">Explore the <em>Market</em></div>
+        <div style="margin-top:18px;font:600 40px/1.3 var(--serif);color:var(--muted)">${MARKET.businesses.length} local makers, one street</div></div>
+      <div class="mid" id="a2" style="top:1440px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">Tap the link to walk Front Street ↓</span></div></div>`;
+  },
+  async render(t) { await clipFrame($('#aclip'), 'street', t * 0.9); show($('#a1'), span(t, 0.2, 0.7), 60); show($('#a2'), span(t, 1.0, 1.5)); }
+};
+
+/* ================= STORY · Tuesday: new products (8 s) ================= */
+SCENES['story-products'] = {
+  dur: 8,
+  async build() {
+    const items = M.showcase.slice(0, 3);
+    v.innerHTML = `<div class="L" id="A" style="opacity:1">
+      <div class="mid" style="top:270px"><div id="a1" class="kick" style="font-size:28px">New in the chalet windows</div>
+        <div id="a2" style="font:600 92px/1.05 var(--serif);letter-spacing:-.03em;margin-top:30px">Fresh from<br><em style="color:var(--accent)">${esc(M.name)}</em></div>
+        <div id="a3" style="margin-top:26px;font:700 42px/1 var(--body);color:var(--muted)">${esc(M.handle)}</div></div>
+      ${items.map((p, i) => `<div class="prod" id="p${i}" style="left:${70 + i * 325}px;top:${780 + (i % 2) * 60}px;transform:rotate(${[-2, 1.5, -1][i]}deg)"><img src="${p.thumb || p.url}"><b>${esc(p.name)}</b>${p.price ? `<span>${esc(p.price)}</span>` : ''}</div>`).join('')}
+      <div class="mid" id="a4" style="top:1330px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">See them in their chalet ↓</span></div>
+      <div class="mid" id="a5" style="top:1650px;font:600 30px/1.3 var(--body);color:var(--muted)">Makers: add up to 4 products to your window.</div></div>`;
+  },
+  async render(t) {
+    show($('#a1'), span(t, 0.1, 0.5)); show($('#a2'), span(t, 0.3, 0.7)); show($('#a3'), span(t, 0.5, 0.9));
+    M.showcase.slice(0, 3).forEach((_, i) => { const el = $('#p' + i), k = span(t, 0.8 + i * 0.3, 1.3 + i * 0.3); el.style.opacity = ease(k * 1.5); el.style.transform = `rotate(${[-2, 1.5, -1][i]}deg) translateY(${(1 - back(k)) * 200}px)`; });
+    show($('#a4'), span(t, 2.0, 2.4)); show($('#a5'), span(t, 2.3, 2.7));
+  }
+};
+
+/* ================= STORY · Friday: visit the Market (9 s) ================= */
+SCENES['story-visit'] = {
+  dur: 9,
+  async build() {
+    v.innerHTML = `<div class="L" id="A" style="opacity:1"><img class="bleed" id="aclip">
+      <div class="card" id="a1" style="top:300px"><div class="kick">Weekend plans?</div><div class="t">Visit the <em>Market</em></div>
+        <div style="margin-top:18px;font:600 40px/1.3 var(--serif);color:var(--muted)">Open every day · free to visit</div></div>
+      <div class="mid" id="a2" style="top:1440px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">Tap the link, the arch is open ↓</span></div></div>`;
+  },
+  async render(t) { await clipFrame($('#aclip'), t < 3.4 ? 'arch' : 'glide', t < 3.4 ? t : (t - 3.4) * 0.55); show($('#a1'), span(t, 0.2, 0.7), 60); show($('#a2'), span(t, 1.0, 1.5)); }
+};
+
+/* ================= CAROUSEL slides (1080 x 1350, static) ================= */
+SCENES.carousel = {
+  dur: 0,
+  async build() {
+    v.classList.add('c');
+    const slide = Q.get('slide');
+    if (slide === 'cover') {
+      v.innerHTML = `<div class="L" style="opacity:1"><img src="clips/street/0130.jpg" style="position:absolute;left:90px;top:520px;width:900px;height:740px;object-fit:cover;object-position:50% 62%;border-radius:450px 450px 0 0;border:10px solid var(--ink)">
+        <div class="mid" style="top:100px"><div class="kick" style="font-size:27px">This week on Front Street</div>
+        <div style="font:600 110px/1 var(--serif);letter-spacing:-.03em;margin-top:32px">Discover your<br>local <em style="color:var(--accent)">market</em></div></div>
+        <div style="position:absolute;right:70px;bottom:28px;font:800 24px var(--body);letter-spacing:.14em;color:var(--muted)">SWIPE →</div></div>`;
+    } else if (slide === 'end') {
+      v.innerHTML = `<div class="L end" style="opacity:1"><img src="${EMBLEM}" style="width:170px;height:170px;border-radius:50%;margin:0 auto 50px">
+        <div style="font:600 92px/1.08 var(--serif);letter-spacing:-.03em">Explore all the <em style="color:var(--accent)">chalets</em></div>
+        <div style="margin-top:56px"><span class="url">FrontStreetMakers.com</span></div>
+        <div style="margin-top:50px;font:italic 500 44px/1.3 var(--serif);color:var(--muted)">Discover local. Support local.<br>Explore Front Street Makers.</div></div>`;
+    } else {
+      const n = Number(Q.get('n') || 1);
+      v.innerHTML = `<div class="L" style="opacity:1">
+        <div class="frame" style="left:70px;top:70px;width:940px;height:800px"><div><img src="${P(0)}"></div></div>
+        <div style="position:absolute;left:84px;right:84px;top:920px">
+          <div class="kick" style="font-size:25px">${String(n).padStart(2, '0')} · ${esc(M.line)} · ${esc(M.city)}</div>
+          <div style="font:400 80px/1.05 var(--display);margin-top:22px">${esc(M.name)}</div>
+          <div style="font:500 ${M.quote.length > 60 ? 36 : 40}px/1.3 var(--serif);color:var(--muted);margin-top:18px">“${esc(M.quote)}”</div>
+          <div style="font:700 32px/1 var(--body);color:var(--accent);margin-top:22px">${esc(M.handle)}</div></div>
+        <div style="position:absolute;right:70px;bottom:28px;font:800 24px var(--body);letter-spacing:.14em;color:var(--muted)">SWIPE →</div></div>`;
+    }
+  },
+  async render() {}
+};
+window.ready = setup();
+window.render = async (t) => { await window.ready; await SCENES[TYPE].render(t); };
+window.DUR = () => SCENES[TYPE].dur;
+</script></body></html>

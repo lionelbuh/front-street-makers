@@ -1,0 +1,84 @@
+{
+ "wildbloom": {
+  "name": "WildBloom Baking Co.",
+  "short": "WildBloom",
+  "line": "Sourdough bakery",
+  "photoOrder": [
+   3,
+   5,
+   4,
+   1
+  ],
+  "quote": "Good bread can't be rushed, and that's the beauty of it.",
+  "episode": 1
+ },
+ "magnuson": {
+  "name": "Magnuson Studio",
+  "short": "Magnuson Studio",
+  "line": "Woodworking & laser engraving",
+  "photoOrder": [
+   2,
+   4,
+   6,
+   5
+  ],
+  "quote": "I make custom wood signs, plaques, ornaments, and personalized gifts in my Temecula workshop.",
+  "episode": 2
+ },
+ "saltymagnolia": {
+  "name": "Salty Magnolia",
+  "short": "Salty Magnolia",
+  "line": "Pressed flowers & decoupage",
+  "photoOrder": [
+   4,
+   1,
+   3,
+   6
+  ],
+  "quote": "I create handmade jewelry and crafts using pressed flowers and decoupage techniques.",
+  "episode": 3
+ },
+ "tcc": {
+  "name": "Temecula Candle Co",
+  "short": "Temecula Candle Co",
+  "line": "Candles",
+  "photoOrder": [
+   2,
+   6,
+   3
+  ],
+  "quote": "TCC sells clean ingredient candles and offers candle-making classes"
+ },
+ "prepplate": {
+  "name": "Prep + Plate",
+  "short": "Prep + Plate",
+  "line": "Meal preps",
+  "photoOrder": [
+   3,
+   1,
+   2
+  ],
+  "quote": "Macros are listed for every meal for those who like to keep track."
+ },
+ "cuterie": {
+  "name": "Oh My Cuterie",
+  "short": "Oh My Cuterie",
+  "line": "Charcuterie",
+  "photoOrder": [
+   4,
+   3,
+   5
+  ],
+  "quote": "Every board is arranged by hand, with care and a little bit of love."
+ },
+ "meringue": {
+  "name": "Meringue Suisse",
+  "short": "Meringue Suisse",
+  "line": "Swiss meringues",
+  "photoOrder": [
+   2,
+   1,
+   6
+  ]
+ }
+}
