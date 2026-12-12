@@ -924,8 +924,9 @@ a { color: var(--lake); }
 .profile.inside {
   --plank: #7a5638; --plank-dk: #5e4430;
   background-color: var(--plank);
-  background-image: linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px), linear-gradient(rgba(255,240,215,.05), rgba(0,0,0,.18));
-  background-size: 64px 100%, 100% 100%;
+  /* the same stacked logs as the room, a little darker behind the text */
+  background-image: linear-gradient(rgba(30,18,10,.28), rgba(30,18,10,.4)),
+    repeating-linear-gradient(#a8784a 0, #8f623a 10px, #714a2c 22px, #4f3320 27px, #33200f 28px);
   border-top: 0; color: #fbf8f2; perspective: 1600px;
 }
 .profile.inside .dialog-inner { padding: 0 0 18px; gap: 16px; }
@@ -995,20 +996,36 @@ a { color: var(--lake); }
 .room-box > * { position: absolute; backface-visibility: hidden; }
 .room-wall {
   height: var(--h); top: calc(var(--h) / -2);
+  /* stacked logs, like the outside of the chalet */
+  --log: clamp(18px, 3.4vw, 28px);
   background-color: #8a6040;
-  background-image: linear-gradient(90deg, rgba(0,0,0,.2) 0 2px, transparent 2px), linear-gradient(rgba(255,235,200,.06), rgba(0,0,0,.12));
-  background-size: 38px 100%, 100% 100%;
+  background-image: linear-gradient(rgba(255,235,200,.06), rgba(0,0,0,.14)),
+    repeating-linear-gradient(#b3824f 0, #9c6b3f calc(var(--log) * .35), #7a5030 calc(var(--log) * .8), #4f3320 calc(var(--log) - 2px), #33200f var(--log));
 }
+/* rounded log ends at the front corners of the side walls */
+.room-left::before, .room-right::before { content: ""; position: absolute; top: 0; bottom: 0; width: var(--log); z-index: 1; pointer-events: none;
+  background: radial-gradient(circle closest-side, #c99a68 0 62%, #8a6040 64% 68%, #c99a68 70% 82%, #5a3a24 84% 96%, transparent 98%) 0 0 / var(--log) var(--log) repeat-y; }
+.room-left::before { left: 0; }
+.room-right::before { right: 0; }
 .room-back { width: var(--w); left: calc(var(--w) / -2); transform: translateZ(calc(var(--d) * -1)); }
-.room-left { width: var(--d); left: calc(var(--w) / -2); transform-origin: left center; transform: rotateY(90deg); background-color: #7a5436; }
-.room-right { width: var(--d); left: calc(var(--w) / 2 - var(--d)); transform-origin: right center; transform: rotateY(-90deg); background-color: #7a5436; }
+.room-left { width: var(--d); left: calc(var(--w) / -2); transform-origin: left center; transform: rotateY(90deg); }
+.room-right { width: var(--d); left: calc(var(--w) / 2 - var(--d)); transform-origin: right center; transform: rotateY(-90deg); }
 .room-left::after, .room-right::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-.room-left::after { background: linear-gradient(90deg, rgba(0,0,0,.05), rgba(0,0,0,.3)); }
-.room-right::after { background: linear-gradient(270deg, rgba(0,0,0,.05), rgba(0,0,0,.3)); }
+.room-left::after { background: linear-gradient(90deg, rgba(0,0,0,.12), rgba(0,0,0,.38)); }
+.room-right::after { background: linear-gradient(270deg, rgba(0,0,0,.12), rgba(0,0,0,.38)); }
 .room-floor { width: var(--w); height: var(--d); left: calc(var(--w) / -2); top: calc(var(--h) / 2 - var(--d)); transform-origin: bottom center; transform: rotateX(90deg);
-  background: repeating-linear-gradient(90deg, #5e4430 0 46px, #4a3426 46px 48px); }
+  background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,0) 60%), repeating-linear-gradient(90deg, #523a28 0 46px, #3a291c 46px 48px); }
 .room-ceiling { width: var(--w); height: var(--d); left: calc(var(--w) / -2); top: calc(var(--h) / -2); transform-origin: top center; transform: rotateX(-90deg);
-  background: repeating-linear-gradient(90deg, var(--c0) 0 calc(var(--w) / 12), var(--c1) calc(var(--w) / 12) calc(var(--w) / 6)); filter: brightness(.82); }
+  /* roof boards under the shingles, with crossbeams */
+  background: linear-gradient(transparent 0 14%, #4a301e 14% 19%, #2e1c10 19% 20%, transparent 20% 50%, #4a301e 50% 55%, #2e1c10 55% 56%, transparent 56% 84%, #4a301e 84% 89%, #2e1c10 89% 90%, transparent 90%),
+    linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.1)),
+    repeating-linear-gradient(90deg, #8a5e3a 0 calc(var(--w) / 16 - 2px), #3e2a1a calc(var(--w) / 16 - 2px) calc(var(--w) / 16)); }
+/* fir garland with warm bulbs under the front beam */
+.room::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30px; z-index: 5; pointer-events: none;
+  background:
+    radial-gradient(circle 3.5px at 50% 21px, #fff4cf 90%, transparent) 0 0 / 48px 30px repeat-x,
+    radial-gradient(circle 12px at 50% 21px, rgba(255,210,122,.45), transparent) 0 0 / 48px 30px repeat-x,
+    radial-gradient(ellipse 30px 12px at 50% 0, #4a7a50 0 70%, #2f5a37 72% 96%, transparent) 0 0 / 48px 30px repeat-x; }
 /* what hangs on each wall */
 .room-hang { position: absolute; left: 6%; right: 6%; top: 24%; height: 46%; display: flex; justify-content: center; align-items: center; gap: 7%; }
 .room-back .room-hang { top: 8%; height: 46%; left: 4%; right: 4%; }
@@ -1041,7 +1058,7 @@ a { color: var(--lake); }
 .room-lantern { left: -2.4%; top: calc(var(--h) / -2); width: 4.8%; height: 22%; display: flex; flex-direction: column; align-items: center; transform: translateZ(calc(var(--d) * -.45)); width: calc(var(--w) * .05); left: calc(var(--w) * -.025); height: calc(var(--h) * .26); }
 .room-lantern .rl-cord { flex: 1; width: 2px; background: #2b1d14; }
 .room-lantern svg { width: 100%; height: auto; flex: none; transform-origin: 50% 0; animation: lantern-swing 4s ease-in-out infinite alternate; }
-.room-lantern .rl-glow { position: absolute; bottom: -20%; left: 50%; width: 260%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,214,140,.35), rgba(255,180,80,0) 65%); pointer-events: none; }
+.room-lantern .rl-glow { position: absolute; bottom: -20%; left: 50%; width: 260%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,214,140,.5), rgba(255,180,80,0) 65%); pointer-events: none; }
 @keyframes lantern-swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 /* crates on the floor, low and close to the left wall, under the photos */
 .room-crate { width: calc(var(--w) * .1); height: calc(var(--w) * .09); left: calc(var(--w) * -.43); top: calc(var(--h) / 2 - var(--w) * .09); transform: translateZ(calc(var(--d) * -.35)); }
