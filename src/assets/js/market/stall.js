@@ -718,6 +718,60 @@
     return s;
   }
 
+  /* Log-cabin shell seen three-quarters: the side wall and the side of the roof show
+     on the right, or on the left for chalets turned the other way (decided per shop,
+     so a shop always faces the same way). The front stays symmetric around x=120, so
+     the window, counter, signs and product showcase keep their usual places. */
+  let woodUid = 0;
+  function facesLeft(b) {
+    const k = String(b.id || b.slug || b.name || '');
+    let h = 7;
+    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+    return h % 2 === 1;
+  }
+  const flipAttr = (left) => (left ? ' transform="matrix(-1 0 0 1 240 0)"' : '');
+  function woodWalls(id, left, faded) {
+    const o = faded ? ' opacity=".6"' : '';
+    let s = `<defs><linearGradient id="lg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bd8a57"/><stop offset=".45" stop-color="#9c6b3f"/><stop offset=".85" stop-color="#7a5030"/><stop offset="1" stop-color="#4f3320"/></linearGradient>`
+      + `<linearGradient id="sd${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4a2e"/><stop offset="1" stop-color="#4a301e"/></linearGradient>`
+      + `<clipPath id="fw${id}"><path d="M22,290 V112 L120,30 L218,112 V290 Z"/></clipPath></defs>`;
+    // ground contact under the front and under the whole side wall, so the back sits on the ground
+    s += ell(122, 293, 124, 7, `fill="rgba(30,20,10,${faded ? '.18' : '.28'})"`);
+    s += `<g${flipAttr(left)}${o}>`;
+    s += poly([[210, 292], [252, 280], [272, 284], [234, 299]], 'fill="rgba(30,20,10,.3)"');
+    s += poly([[218, 112], [250, 101], [250, 281], [218, 290]], `fill="url(#sd${id})"`);
+    for (let y = 122; y < 290; y += 12) s += `<path d="M218,${y} L250,${n(y - 11 + 2 * (y - 112) / 178)}" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/>`;
+    s += `<path d="M218,290 L250,281 V284 L218,293 Z" fill="#3a2416"/>`;
+    s += '</g>';
+    // front wall of stacked logs, up into the gable, with a little grain
+    s += `<g${o}><g clip-path="url(#fw${id})">`;
+    for (let y = 278, i = 0; y > 18; y -= 12, i++) {
+      s += rect(18, y, 204, 12, `fill="url(#lg${id})"`);
+      const gx = 30 + ((i * 53) % 140), gw = 18 + ((i * 17) % 26);
+      s += `<path d="M${gx},${y + 4.5} h${gw} M${gx + 70 - ((i * 29) % 40)},${y + 7.5} h${gw - 8}" stroke="rgba(60,35,18,.28)" stroke-width=".8"/>`;
+    }
+    s += '</g>';
+    // rounded log ends at both front corners
+    for (let y = 278; y >= 110; y -= 12) [22, 218].forEach((x) => (s += circ(x, y + 6, 6.4, 'fill="#c99a68" stroke="#5a3a24" stroke-width="1.2"') + circ(x, y + 6, 2.6, 'fill="none" stroke="#8a6040" stroke-width=".8"')));
+    return s + '</g>';
+  }
+  // the side of the roof running back from the gable: shingles, or canvas for the awning roof
+  function woodRoofSide(id, left, fill) {
+    const pts = fill ? [[120, 34], [150, 24], [270, 112], [242, 122]] : [[120, 18], [154, 5], [274, 108], [240, 121]];
+    let s = `<defs><pattern id="sh${id}" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#5a3a26"/><path d="M-6,4 q3,-5 6,0 q3,-5 6,0 q3,-5 6,0" fill="#74503a" stroke="#3a2416" stroke-width=".8"/><path d="M0,8 q3,-5 6,0 q3,-5 6,0" fill="#6b4630" stroke="#3a2416" stroke-width=".8"/></pattern></defs>`;
+    s += `<g${flipAttr(left)}>` + poly(pts, `fill="${fill || `url(#sh${id})`}" stroke="#2e1c10" stroke-width="1.5"`) + poly(pts, 'fill="#000" opacity=".2"') + '</g>';
+    return s;
+  }
+  // the front edge of the alpine roof: shingle thickness, a carved bargeboard with pegs, a finial
+  function woodBargeboard() {
+    let s = poly([[-2, 120], [120, 16], [242, 120], [232, 127], [120, 32], [8, 127]], 'fill="#3a2416"');
+    s += `<path d="M5,123 L120,25 L235,123" fill="none" stroke="#8a5a34" stroke-width="7" stroke-linejoin="round"/>`;
+    s += `<path d="M5,127 L120,29.5 L235,127" fill="none" stroke="#5a3a24" stroke-width="1.5" stroke-linejoin="round"/>`;
+    for (let i = 1; i < 9; i++) { const t = i / 9; s += circ(5 + 115 * t, 123 - 98 * t, 1.8, 'fill="#4a301e"') + circ(235 - 115 * t, 123 - 98 * t, 1.8, 'fill="#4a301e"'); }
+    s += `<path d="M120,22 V8" stroke="#8a5a34" stroke-width="4"/>` + circ(120, 7, 3.4, 'fill="#8a5a34" stroke="#4a301e" stroke-width="1"');
+    return s;
+  }
+
   // The chalet is 240 x 300; its drawing box adds room on the left for the chalkboard
   // and on the right for the hanging sign (Safari clips anything outside the box).
   const CHALET_BOX = '-50 0 340 300';
@@ -728,11 +782,10 @@
     const name = b.isDemo ? String(b.name).replace(/^Sample /, '') : String(b.name);
     const fs = Math.min(17, 250 / Math.max(8, name.length));
     const vign = TH.renderGoodsVignette(st).replace('<svg ', '<svg x="40" y="150" width="160" height="86" ');
+    const id = 'c' + (++woodUid), left = facesLeft(b);
     let s = `<svg viewBox="${CHALET_BOX}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`;
-    s += ell(120, 294, 122, 7, 'fill="rgba(30,20,10,.28)"');
-    // walls of vertical planks
-    s += rect(22, 112, 196, 178, 'fill="#8a6040"');
-    for (let x = 30; x < 218; x += 14) s += rect(x, 112, 1.6, 178, 'fill="rgba(0,0,0,.18)"');
+    // log walls
+    s += woodWalls(id, left);
     // interior: the lit display window with the shop's own goods
     s += rect(38, 148, 164, 90, 'fill="#3a2a1e"') + vign;
     s += `<g class="chalet-glow"><rect x="38" y="148" width="164" height="90" fill="#ffcf7a" opacity=".2"/></g>`;
@@ -751,15 +804,8 @@
     s += rect(44, 254, 152, 28, `rx="3" fill="none" stroke="${c[1]}" stroke-opacity=".6" stroke-width="2"`);
     s += `<text x="120" y="${n(268 + wfs * 0.36)}" text-anchor="middle" font-size="${n(wfs)}" class="stall-small" fill="${c[1]}" letter-spacing="1.6">${word}</text>`;
     s += `<path d="M120,288 C114,285 113,282 116,281 C118,280.5 119,281.5 120,282.5 C121,281.5 122,280.5 124,281 C127,282 126,285 120,288 Z" fill="${c[1]}" opacity=".8"/>`;
-    if (canopy) s += canopyRoof(c, b.valance);
-    else {
-      // steep roof, frosted
-      s += poly([[0, 120], [120, 18], [240, 120], [232, 126], [120, 32], [8, 126]], 'fill="#4a3426"');
-      s += poly([[16, 116], [120, 30], [224, 116], [216, 116], [120, 40], [24, 116]], 'fill="#3a291e"');
-      s += poly([[36, 114], [120, 44], [204, 114]], 'fill="#a77b52"');
-      for (let y = 60; y < 114; y += 9) s += rect(120 - (y - 44) * 1.2, y, (y - 44) * 2.4, 1.2, 'fill="rgba(0,0,0,.12)"');
-      s += `<path d="M-2,121 L120,16 L242,121 L236,124 q-6,8 -10,0 q-5,7 -10,-2 L120,30 L22,113 q-4,9 -10,2 q-5,7 -10,-1 Z" fill="#f7f5f0"/>`;
-    }
+    if (canopy) s += woodRoofSide(id, left, c[0]) + canopyRoof(c, b.valance);
+    else s += woodRoofSide(id, left) + woodBargeboard();
     // carved name board in the gable
     // names of more than three words go on two lines, on a taller board
     const words = name.split(/\s+/).filter(Boolean);
@@ -771,10 +817,11 @@
       }
       const lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
       const fs2 = Math.min(17, 250 / Math.max(8, Math.max(...lines.map((l) => l.length))));
-      s += rect(40, 62, 160, 50, 'rx="5" fill="#efe3c8" stroke="#5a4130" stroke-width="3"');
+      s += rect(40, 62, 160, 50, 'rx="5" fill="#e6cda2" stroke="#5a3a24" stroke-width="3"');
       lines.forEach((l, i) => (s += `<text x="120" y="${n(83 + i * (fs2 + 4) - (fs2 - 12) * 0.2)}" text-anchor="middle" font-size="${n(fs2)}" class="stall-name">${esc(l)}</text>`));
     } else {
-      s += rect(46, 76, 148, 30, 'rx="4" fill="#efe3c8" stroke="#5a4130" stroke-width="3"');
+      if (!canopy) s += circ(120, 57, 9, 'fill="#ffd98f" stroke="#4a301e" stroke-width="3"') + `<path d="M120,48 v18 M111,57 h18" stroke="#4a301e" stroke-width="2"/>`;
+      s += rect(46, 76, 148, 30, 'rx="4" fill="#e6cda2" stroke="#5a3a24" stroke-width="3"');
       s += `<text x="120" y="${n(91 + fs * 0.35)}" text-anchor="middle" font-size="${n(fs)}" class="stall-name">${esc(name)}</text>`;
     }
     // fir garland with red bows and bulbs along the eaves
@@ -802,12 +849,9 @@
   /* An open chalet: shows that the street has room, and that listings are free. */
   TH.renderEmptyChalet = function () {
     let s = `<svg viewBox="${CHALET_BOX}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`;
-    s += ell(120, 294, 122, 7, 'fill="rgba(30,20,10,.18)"');
-    s += rect(22, 112, 196, 178, 'fill="#8a6040" opacity=".55"');
-    for (let x = 30; x < 218; x += 14) s += rect(x, 112, 1.6, 178, 'fill="rgba(0,0,0,.12)"');
-    s += poly([[0, 120], [120, 18], [240, 120], [232, 126], [120, 32], [8, 126]], 'fill="#4a3426" opacity=".7"');
-    s += poly([[36, 114], [120, 44], [204, 114]], 'fill="#a77b52" opacity=".6"');
-    s += `<path d="M-2,121 L120,16 L242,121 L236,124 q-6,8 -10,0 q-5,7 -10,-2 L120,30 L22,113 q-4,9 -10,2 q-5,7 -10,-1 Z" fill="#f7f5f0"/>`;
+    const id = 'c' + (++woodUid);
+    s += woodWalls(id, false, true);
+    s += `<g opacity=".75">${woodRoofSide(id, false)}${woodBargeboard()}</g>`;
     s += `<rect x="40" y="150" width="160" height="84" rx="6" fill="#efe3c8" stroke="${WOOD_DK}" stroke-width="4"/>`;
     s += `<text x="120" y="184" text-anchor="middle" class="stall-name" font-size="19">Your shop here</text>`;
     s += `<text x="120" y="210" text-anchor="middle" class="stall-small" font-size="9" fill="#6b4a32" letter-spacing="1.2">THIS CHALET IS OPEN</text>`;
