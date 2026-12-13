@@ -1,0 +1,68 @@
+/*
+ * Walk preview: every business on one long Front Street, today's rotation
+ * nearest the arch, then everyone else, with an open Chalet every few stalls.
+ */
+import { api, forStall } from './api.js';
+import { $, $$, esc, root, bootChrome, setupProfileDialog, openProfile, openFreeStall } from './ui.js';
+
+bootChrome();
+const walkEl = $('#walk');
+
+// Daytime / Evening, remembered for the visit like on the street
+const sceneButtons = $$('.walk-scene button');
+function setScene(s) {
+  walkEl.dataset.scene = s;
+  sceneButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === s)));
+  try { sessionStorage.setItem('th-scene', s); } catch (e) { /* optional */ }
+}
+try { const saved = sessionStorage.getItem('th-scene'); if (saved) setScene(saved); } catch (e) { /* optional */ }
+sceneButtons.forEach((b) => b.addEventListener('click', () => setScene(b.dataset.scene)));
+
+(async () => {
+  let data;
+  try { data = await api.market(); } catch (err) { data = { businesses: [], featured: [] }; }
+  const all = data.businesses.map(forStall);
+  const byId = new Map(all.map((b) => [b.id, b]));
+  const featured = data.featured.map((id) => byId.get(id)).filter(Boolean);
+  const rest = all.filter((b) => !featured.includes(b)).sort((a, b) => a.name.localeCompare(b.name));
+  const order = featured.concat(rest);
+  // an open Chalet after every seven businesses, and always at least one
+  const slots = [];
+  order.forEach((b, i) => { slots.push(b); if ((i + 1) % 7 === 0) slots.push(null); });
+  if (!slots.includes(null)) slots.push(null);
+
+  setupProfileDialog({ urls: true });
+  const card = $('#walk-card');
+  const walk = window.TH.mountWalk({
+    root: walkEl,
+    slots,
+    onOpen: (b) => openProfile(b, order),
+    onOpenFree: openFreeStall,
+    onNear: (n) => {
+      if (!n) { card.hidden = true; return; }
+      const b = n.b;
+      const arrow = n.side < 0 ? '←' : '→';
+      const items = b && Array.isArray(b.showcase) ? b.showcase.slice(0, 3) : [];
+      card.innerHTML = b
+        ? `<span class="wc-side" aria-hidden="true">${arrow}</span>
+           <span class="wc-text"><span class="wc-kicker">${esc(b.type ? String(b.type).split(' · ')[0] : '')} · ${esc(b.city)}</span><span class="wc-name">${esc(b.name)}</span>
+           ${items.length ? `<span class="wc-items">${items.map((p) => `<span>${esc(p.name)}${p.price ? ` <b>${esc(p.price)}</b>` : ''}</span>`).join('')}</span>` : ''}</span>
+           <button type="button" class="btn wc-visit">Visit Chalet <span aria-hidden="true">→</span></button>`
+        : `<span class="wc-side" aria-hidden="true">${arrow}</span>
+           <span class="wc-text"><span class="wc-kicker">Open Chalet</span><span class="wc-name">Your business here</span></span>
+           <a class="btn wc-visit" href="${root()}get-listed/">Join for free <span aria-hidden="true">→</span></a>`;
+      card.hidden = false;
+    }
+  });
+  if (!walk) return;
+  card.addEventListener('click', (e) => { if (e.target.closest('button.wc-visit')) walk.openNear(); });
+
+  // through the arch
+  const go = $('#walk-go');
+  go.addEventListener('click', () => {
+    $('#walk-arch').classList.add('leaving');
+    setTimeout(() => { $('#walk-arch').hidden = true; }, 1300);
+    walk.enter();
+  });
+  go.focus({ preventScroll: true });
+})();

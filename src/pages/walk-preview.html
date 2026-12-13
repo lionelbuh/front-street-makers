@@ -1,0 +1,31 @@
+<!--{"path": "walk-preview/", "title": "Walk down Front Street (preview)", "description": "Preview: stroll down Front Street between the Chalets.", "nav": "marketplace", "page": "walk", "walk": true, "noindex": true, "module": "walk-page.js", "footer": false}-->
+<section id="walk" class="market walk" data-scene="day" tabindex="0" aria-label="Front Street, a virtual walk between the Chalets" aria-describedby="walk-help">
+  <div class="walk-stage"></div>
+
+  <div class="walk-arch-view" id="walk-arch">
+    <div class="walk-intro walk-ui">
+      <p class="walk-kicker">Front Street Makers</p>
+      <p class="walk-intro-text">Take a stroll down Front Street. Explore the Chalets, discover local businesses and meet the people behind them.</p>
+      <button type="button" class="btn walk-go" id="walk-go">Walk down Front Street <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+
+  <div class="walk-top walk-ui">
+    <a class="walk-exit" href="../marketplace/"><span aria-hidden="true">←</span> Back to the Marketplace</a>
+    <div class="walk-scene" role="group" aria-label="Time of day">
+      <button type="button" data-scene="day" aria-pressed="true">Day</button>
+      <button type="button" data-scene="evening" aria-pressed="false">Evening</button>
+    </div>
+  </div>
+
+  <div class="walk-bottom walk-ui">
+    <div class="walk-card" id="walk-card" hidden aria-live="polite"></div>
+    <div class="walk-controls">
+      <button type="button" class="walk-back" aria-label="Walk back">▼</button>
+      <div class="walk-progress" aria-label="Chalets along the street"><span class="walk-progress-dot" aria-hidden="true"></span></div>
+      <button type="button" class="walk-fwd" aria-label="Walk forward">▲</button>
+    </div>
+    <p id="walk-help" class="walk-help">Use ↑ ↓ or W S to walk, ← → to jump between Chalets. Click a Chalet to visit.</p>
+  </div>
+</section>
+<!--#dialog-->
