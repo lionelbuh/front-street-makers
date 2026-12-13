@@ -19,7 +19,9 @@
   /* the street plan, in street units (a Chalet is 300 wide) */
   const SP = 560;                 // from one Chalet to the next
   const CW = 300, CH = 375;       // a Chalet on the street
-  const BACK = -210;              // where the old-town buildings stand
+  const BACK = -150;              // where the old-town buildings stand
+  const FS = 1.05;                // their drawings' scale: a little taller than a Chalet, as on the home page
+  const TOPY = BACK - 490 * FS - 60;   // their roofs, and a strip of sky
   const STREET_TOP = -150, STREET_BOT = 520;
   const LANE = 210;               // where the visitor walks
   const FRONT = 610;              // lamps along the front edge
@@ -75,8 +77,8 @@
     for (let x = X0 - 400, k = 0; x < X1 + 400; k++) {
       const [type, w] = ROW[k % ROW.length];
       const x0 = x, seed = 5 + k;
-      items.push({ x0, x1: x0 + 2 * w, make: () => makeFacade(x0, type, w, seed) });
-      x += 2 * w;
+      items.push({ x0, x1: x0 + w * FS, make: () => makeFacade(x0, type, w, seed) });
+      x += w * FS;
     }
     // the ground, in pieces
     for (let x = X0 - 400; x < X1 + 400; x += TILE) items.push({ x0: x, x1: x + TILE, make: () => makeGround(x) });
@@ -133,7 +135,7 @@
         rect(0, K.BASE, w, 20, 'fill="#9c7c5a"') + rect(0, K.BASE, w, 20, 'fill="url(#ent-planks)"');
       const lights = K.lights();
       const g = el('div', 'walk-piece', {});
-      at(g, x0, BACK - 980, 2 * w, 980, BACK - 400);
+      at(g, x0, BACK - 490 * FS, w * FS, 490 * FS, BACK - 400);
       g.innerHTML = `<div class="walk-art">${svg(`0 0 ${w} 490`, body)}</div>` + (lights ? `<div class="walk-glow">${svg(`0 0 ${w} 490`, lights)}</div>` : '');
       return g;
     }
@@ -188,13 +190,16 @@
     }
 
     /* ---------- the view: scale and camera ---------- */
-    let s = 0.5, viewW = 2000, viewH = 1200, camX = 0, anchorY = 0.55;
+    // the whole height, from the roofs to the visitor, fits above the card and buttons;
+    // any extra room goes to the street in front
+    let s = 0.5, viewW = 2000, camX = 0, camY = TOPY;
     function fit() {
       const W = root.clientWidth, H = root.clientHeight;
       if (!W || !H) return;
-      s = Math.min(H / 1250, W / 900);
-      viewW = W / s; viewH = H / s;
-      anchorY = H > W ? 0.5 : 0.56;
+      const reserve = H > W ? 250 : H < 500 ? 150 : 190;
+      s = Math.min(1, W / 900, (H - reserve - 10) / (LANE + 25 - TOPY));
+      viewW = W / s;
+      camY = TOPY - 10 / s;
       place(true);
     }
 
@@ -261,11 +266,14 @@
     let drag = null;
     root.addEventListener('pointerdown', (e) => {
       if (e.button > 0 || e.target.closest('.walk-ui')) return;
-      drag = { x: e.clientX, me: me.x, id: e.pointerId, moved: false };
+      const from = me.target == null ? me.x : me.target;
+      const at0 = chalets.reduce((a, c) => (Math.abs(c.x - from) < Math.abs(a.x - from) ? c : a), chalets[0]);
+      drag = { x: e.clientX, lastX: e.clientX, me: me.x, from: at0 ? at0.i : 0, id: e.pointerId, moved: false };
     });
     root.addEventListener('pointermove', (e) => {
       if (!drag || e.pointerId !== drag.id || !entered) return;
       const dx = e.clientX - drag.x;
+      drag.lastX = e.clientX;
       if (!drag.moved && Math.abs(dx) < 10) return;
       if (!drag.moved) { drag.moved = true; try { root.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } }
       // the street follows the finger: swiping left walks to the right
@@ -276,8 +284,11 @@
       if (drag.moved) {
         root.dataset.justDragged = '1';
         setTimeout(() => delete root.dataset.justDragged, 60);
-        const c = chalets.reduce((a, c) => (Math.abs(c.x - me.target) < Math.abs(a.x - me.target) ? c : a), chalets[0]);
-        if (c && Math.abs(c.x - me.target) < SP * 0.4) me.target = c.x;
+        // a swipe always ends in front of the next Chalet (a long one can go further)
+        const dx = (drag.lastX - drag.x) / s;
+        const steps = Math.max(1, Math.round(Math.abs(dx) / SP));
+        const i = Math.min(chalets.length - 1, Math.max(0, drag.from + (dx < 0 ? steps : -steps)));
+        if (chalets[i]) me.target = chalets[i].x;
       }
       drag = null;
     };
@@ -314,7 +325,6 @@
       const want = Math.min(X1 - viewW, Math.max(X0, me.x - viewW * 0.45));
       camX = force ? want : camX + (want - camX) * 0.12;
       if (Math.abs(want - camX) < 0.5) camX = want;
-      const camY = 0 - viewH * anchorY;
       world.style.transform = `translate3d(${n(-camX * s)}px,${n(-camY * s)}px,0) scale(${n(s * 1000) / 1000})`;
       if (force) cull();
     }
