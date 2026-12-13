@@ -1005,6 +1005,12 @@ a { color: var(--lake); }
 .inside-counter .link-pill:is(a):hover { background: #ffd27a; }
 .inside-counter .profile-note, .inside-counter p { color: #fbf8f2; margin: 0; }
 .inside-counter .section-link { color: #ffd27a; }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.share-chalet { border: 0; cursor: pointer; align-items: center; font: inherit; font-weight: 600; font-size: .86rem; }
+.share-chalet svg { flex: none; }
+.inside-counter .share-chalet { background: #ffd27a; color: #3b2f25; border: 2px solid #5e4430; border-radius: 4px; }
+.inside-counter .share-chalet:hover { background: #ffe3a6; }
+.share-status { font-size: .82rem; font-weight: 600; color: #ffd27a; }
 .profile.inside .profile-nav { margin: 0 clamp(16px, 4vw, 34px); border-top-color: rgba(255,255,255,.35); }
 .profile.inside .profile-nav button { background: #efe3c8; color: #3b2f25; border: 2px solid #5e4430; }
 .profile.inside #profile-pos { color: #f1e4c6; }

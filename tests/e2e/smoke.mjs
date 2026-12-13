@@ -32,7 +32,7 @@ async function newPage(viewport = { width: 1280, height: 860 }) {
 }
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-const PAGES = ['', 'marketplace/', 'community/', 'startup-corner/', 'get-listed/', 'about/', 'privacy/', 'terms/', 'admin/', 'business/?b=demo-sourdough'];
+const PAGES = ['', 'marketplace/', 'community/', 'startup-corner/', 'get-listed/', 'about/', 'privacy/', 'terms/', 'admin/', 'chalet/?b=demo-sourdough', 'chalet/demo-sourdough/'];
 for (const path of PAGES) {
   await check(`page loads cleanly: /${path}`, async () => {
     const page = await newPage();
@@ -47,20 +47,23 @@ for (const path of PAGES) {
 
 await check('SEO: pre-built business pages, directory and sitemap', async () => {
   const page = await newPage();
-  const res = await page.goto(`${base}/business/demo-sourdough/`);
+  const res = await page.goto(`${base}/chalet/demo-sourdough/`);
   assert.equal(res.status(), 200);
   const html = await res.text();
-  assert.match(html, /<h1 id="profile-title">Sample Sourdough Co\.<\/h1>/, 'profile is in the HTML, not only added by script');
-  assert.match(html, /<link rel="canonical" href="https:\/\/frontstreetmakers\.com\/business\/demo-sourdough\/">/);
+  assert.match(html, /<h1 id="biz-title">Sample Sourdough Co\.<\/h1>/, 'profile is in the HTML, not only added by script');
+  assert.match(html, /<link rel="canonical" href="https:\/\/frontstreetmakers\.com\/chalet\/demo-sourdough\/">/);
   assert.match(html, /<meta name="robots" content="noindex/, 'demo pages are never indexed');
   const dir = await (await page.goto(`${base}/marketplace/`)).text();
-  assert.match(dir, /href="\.\.\/business\/demo-sourdough\/"/, 'directory is pre-rendered with links');
+  assert.match(dir, /href="\.\.\/chalet\/demo-sourdough\/"/, 'directory is pre-rendered with links');
   const sitemap = await (await page.goto(`${base}/sitemap.xml`)).text();
   assert.match(sitemap, /frontstreetmakers\.com\/startup-corner\//);
   assert.ok(!sitemap.includes('demo-sourdough'), 'demo businesses stay out of the sitemap');
   assert.deepEqual(page.errors, []);
-  await page.goto(`${base}/business/not-yet-built/`); // a 404 on purpose
-  assert.equal(await page.isVisible('#not-found'), false, 'unknown business paths are handled by the page script');
+  await page.goto(`${base}/chalet/not-yet-built/`); // a 404 on purpose
+  assert.equal(await page.isVisible('#not-found'), false, 'unknown chalet paths are handled by the page script');
+  // the first addresses forward to the chalet pages
+  await page.goto(`${base}/business/demo-sourdough/`);
+  await page.waitForURL(/\/chalet\/demo-sourdough\/$/);
   await page.context().close();
 });
 
@@ -89,6 +92,33 @@ await check('home: street shows today\'s stalls and open stalls', async () => {
   await page.locator('.stall:not(.stall--open)').first().click({ force: true });
   await page.waitForSelector('#profile[open]');
   assert.ok((await page.textContent('#profile-title')).length > 2);
+  assert.match(page.url(), /\/chalet\/[a-z0-9-]+\/$/, 'an open chalet has its own address');
+  assert.match(await page.title(), /· Front Street Makers$/);
+  await page.click('#profile-next');
+  assert.match(page.url(), /\/chalet\/[a-z0-9-]+\/$/, 'the address follows the next chalet');
+  await page.goBack(); // the phone's back button closes the chalet
+  await page.waitForFunction(() => !document.getElementById('profile').open);
+  assert.equal(new URL(page.url()).pathname, '/');
+  await page.locator('.stall:not(.stall--open)').first().click({ force: true });
+  await page.waitForSelector('#profile[open]');
+  await page.click('#profile-close');
+  await page.waitForFunction(() => location.pathname === '/');
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+await check('chalet page: a shared address opens the chalet on the street', async () => {
+  const page = await newPage({ width: 390, height: 844 });
+  await page.goto(`${base}/chalet/demo-sourdough/`);
+  await page.waitForSelector('#profile[open].inside');
+  assert.equal(await page.textContent('#profile-title'), 'Sample Sourdough Co.');
+  assert.ok(await page.locator('.stall').count() > 0, 'the street is behind the chalet');
+  if (shots) await page.screenshot({ path: 'test-results/chalet-page.png' });
+  await page.click('#profile-close');
+  await page.waitForFunction(() => !document.getElementById('profile').open);
+  assert.match(page.url(), /\/chalet\/demo-sourdough\/$/, 'the shared address stays');
+  assert.equal(await page.textContent('#biz-title'), 'Sample Sourdough Co.');
+  assert.deepEqual(page.errors, []);
   await page.context().close();
 });
 
@@ -157,7 +187,8 @@ await check('apply → review → approve → listed', async () => {
   await page.goto(`${base}/marketplace/?q=pies`);
   await page.waitForSelector('#directory-results .biz-card');
   assert.match(await page.textContent('#directory-results'), /Sample Test Pies/);
-  await page.goto(`${base}/business/?b=sample-test-pies`);
+  await page.goto(`${base}/business/?b=sample-test-pies`); // an old link forwards to chalet/?b=
+  await page.waitForURL(/\/chalet\/\?b=sample-test-pies$/);
   await page.waitForSelector('#profile-title');
   assert.equal(await page.textContent('#profile-title'), 'Sample Test Pies');
   assert.match(await page.textContent('#business'), /Fallbrook/, 'the typed city is kept');

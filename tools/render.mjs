@@ -8,7 +8,7 @@ export function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const safeUrl = (u) => (/^(https?:|mailto:|tel:)/i.test(String(u || '')) ? esc(u) : '#');
-export const businessPath = (b) => `business/${b.slug}/`;
+export const businessPath = (b) => `chalet/${b.slug}/`;
 
 const LINKS = [['website', 'Website'], ['order', 'Order online'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['email', 'Email'], ['phone', 'Call']];
 const linkHref = (k, v) => (k === 'email' ? `mailto:${v}` : k === 'phone' ? `tel:${String(v).replace(/[^0-9+]/g, '')}` : v);
@@ -31,7 +31,7 @@ export function staticProfile(b, root) {
   return `
     <div class="profile-head">
       <span class="chip chip--${esc(b.category)}">${esc(cat.label)}</span>
-      <h1 id="profile-title">${esc(b.name)}</h1>
+      <h1 id="biz-title">${esc(b.name)}</h1>
       <p class="profile-type">${esc(b.type)} · ${esc(b.city)}, California</p>
     </div>
     <p class="profile-summary">${esc(b.summary)}</p>
@@ -87,4 +87,22 @@ export function directoryJsonLd(businesses) {
     itemListElement: businesses.map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/${businessPath(b)}`, name: b.name }))
   };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+
+/** A tiny page that forwards an old address to a chalet page (GitHub Pages has no server redirects). */
+export function redirectPage(toPath, fromDepth) {
+  const rel = '../'.repeat(fromDepth) + toPath;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Front Street Makers</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${SITE}/${toPath}">
+<meta http-equiv="refresh" content="0; url=${rel}">
+<script>location.replace(${JSON.stringify(rel)} + location.search + location.hash);</script>
+</head>
+<body><p>This page has moved to <a href="${rel}">${SITE}/${toPath}</a>.</p></body>
+</html>
+`;
 }

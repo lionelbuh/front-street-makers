@@ -1,16 +1,17 @@
 /*
- * Home and Marketplace pages: the illustrated street (today's featured
- * businesses, chosen by the shared rotation) plus either today's list (home)
- * or the full searchable directory (marketplace).
+ * Home, Marketplace and chalet pages: the illustrated street (today's
+ * featured businesses, chosen by the shared rotation) plus either today's list
+ * (home), the full searchable directory (marketplace), or one maker's chalet
+ * opened on arrival (chalet/<slug>/, the address people share).
  */
 import { api, forStall } from './api.js';
 import { streetPlan } from './rotation.js';
 import { CATEGORIES, KINDS, CITIES } from './catalog.js';
-import { $, $$, esc, root, bootChrome, setupProfileDialog, openProfile, openFreeStall, cardHtml } from './ui.js';
+import { $, $$, esc, root, bootChrome, setupProfileDialog, openProfile, openFreeStall, cardHtml, profileHtml } from './ui.js';
 
 bootChrome();
 
-const page = document.body.dataset.page; // 'home' | 'marketplace'
+const page = document.body.dataset.page; // 'home' | 'marketplace' | 'chalet'
 let streetApi = null;
 
 async function start() {
@@ -27,7 +28,7 @@ async function start() {
   const featured = data.featured.map((id) => byId.get(id)).filter(Boolean);
   const featuredIds = new Set(featured.map((b) => b.id));
 
-  setupProfileDialog({ onClosed: (b) => { if (b && streetApi && featuredIds.has(b.id)) streetApi.focusBusiness(b.id); } });
+  setupProfileDialog({ urls: true, onClosed: (b) => { if (b && streetApi && featuredIds.has(b.id)) streetApi.focusBusiness(b.id); } });
   streetApi = window.TH.mountStreet({
     businesses: featured,
     plan: streetPlan(featured.length),
@@ -41,6 +42,22 @@ async function start() {
 
   if (page === 'home') renderToday(featured);
   if (page === 'marketplace') renderDirectory(all, featuredIds);
+  if (page === 'chalet') openThisChalet(all, featured);
+}
+
+/* ---------------- chalet page: the shared address opens the chalet ---------------- */
+async function openThisChalet(all, featured) {
+  const holder = $('#business');
+  const slug = holder && holder.dataset.slug;
+  if (!slug) return;
+  let b = all.find((x) => x.slug === slug);
+  if (!b) {
+    try { b = forStall(await api.business(slug)); } catch (err) { return; } // keep the pre-built page
+  }
+  // the page below the street, with the latest details
+  holder.innerHTML = profileHtml(b, { titleTag: 'h1', titleId: 'biz-title', withPageLink: false }) +
+    `<p class="back-links"><a class="section-link" href="${root()}marketplace/">← More local makers in the marketplace</a></p>`;
+  openProfile(b, featured.includes(b) ? featured : [b]);
 }
 
 /* ---------------- home: today's stalls ---------------- */

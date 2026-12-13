@@ -150,7 +150,7 @@ function renderDetail() {
       <div>
         <p class="card-kicker">${esc((CATEGORIES[b.category] || {}).label || '')} · applied ${fmtDate(b.created_at)}</p>
         <h2>${esc(b.name)}</h2>
-        ${b.status === 'approved' ? `<p><a href="${root()}business/?b=${encodeURIComponent(b.slug)}" target="_blank">View the public page</a></p>` : '<p class="hint">Not public. Only “Approved for Publication” appears on the site.</p>'}
+        ${b.status === 'approved' ? `<p><a href="${root()}chalet/${encodeURIComponent(b.slug)}/" target="_blank">View the public page</a></p>` : '<p class="hint">Not public. Only “Approved for Publication” appears on the site.</p>'}
       </div>
       <button type="button" class="btn btn-ghost" id="detail-close">Close</button>
     </header>
@@ -431,6 +431,14 @@ $('#test-email').addEventListener('click', async () => {
   out.textContent = 'Sending…';
   const r = await guard(() => A.testEmail());
   out.textContent = r.ok ? `Sent to ${r.to} from ${r.from}. Check the inbox (and spam).` : r.error;
+});
+$('#tidy-slugs').addEventListener('click', async () => {
+  const out = $('#tidy-slugs-result');
+  out.textContent = 'Tidying…';
+  const { changed } = await guard(() => A.tidySlugs());
+  out.innerHTML = changed.length
+    ? `Changed ${changed.length}: ` + changed.map((c) => `${esc(c.name)} <code>${esc(c.from)}</code> → <code>${esc(c.to)}</code>`).join('; ')
+    : 'All web addresses are already tidy.';
 });
 $('#reshuffle').addEventListener('click', async () => {
   state.settings = (await guard(() => A.saveSettings({ ...state.settings, seed: Math.random().toString(36).slice(2, 10) }))).settings;

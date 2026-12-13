@@ -14,7 +14,9 @@ export function safeHref(url) {
   const s = String(url || '');
   return /^(https?:|mailto:|tel:)/i.test(s) ? esc(s) : '#';
 }
-export const businessHref = (b) => `${root()}business/${encodeURIComponent(b.slug)}/`;
+/** Each business has its own chalet page: frontstreetmakers.com/chalet/<slug>/ */
+export const businessHref = (b) => `${root()}chalet/${encodeURIComponent(b.slug)}/`;
+export const chaletUrl = (b) => new URL(businessHref(b), location.href).href;
 
 export function isNew(b, days = 30) {
   if (!b.publishedAt) return false;
@@ -33,7 +35,7 @@ function linkHref(kind, v) {
   return v;
 }
 
-export function profileHtml(b, { titleTag = 'h2', withPageLink = true } = {}) {
+export function profileHtml(b, { titleTag = 'h2', titleId = 'profile-title', withPageLink = true } = {}) {
   const cat = CATEGORIES[b.category] || { label: '' };
   const links = LINKS.filter(([k]) => b.links && b.links[k]);
   const photos = b.photos || [];
@@ -58,7 +60,7 @@ export function profileHtml(b, { titleTag = 'h2', withPageLink = true } = {}) {
     ${b.isDemo ? '<p class="demo-banner">Demo listing. This business is not real; it shows how a profile looks.</p>' : ''}
     <div class="profile-head">
       <span class="chip chip--${esc(b.category)}">${esc(cat.label)}</span>
-      <${titleTag} id="profile-title">${esc(b.name)}</${titleTag}>
+      <${titleTag} id="${titleId}">${esc(b.name)}</${titleTag}>
       <p class="profile-type">${esc(b.type)}${isNew(b) ? ' <span class="badge-new">New</span>' : ''}</p>
     </div>
     <p class="profile-summary">${esc(b.summary)}</p>
@@ -71,7 +73,7 @@ export function profileHtml(b, { titleTag = 'h2', withPageLink = true } = {}) {
     </dl>
     ${linkHtml ? `<div class="links">${linkHtml}</div>` : ''}
     <p class="profile-note">Contact the business directly to order or book. Front Street Makers never takes orders or payments, and home addresses are never published.</p>
-    ${withPageLink && !b.isDemo ? `<p><a class="section-link" href="${businessHref(b)}">Open this business's page</a></p>` : ''}`;
+    ${withPageLink && !b.isDemo ? `<p class="share-row"><button type="button" class="link-pill share-chalet" data-url="${esc(chaletUrl(b))}" data-name="${esc(b.name)}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share this chalet</button> <span class="share-status" role="status"></span></p>` : ''}`;
 }
 
 function showcaseHtml(b) {
@@ -141,11 +143,53 @@ document.addEventListener('click', (e) => {
 let dialogList = [];
 let dialogIndex = -1;
 let onClose = null;
+/*
+ * Chalet addresses: opening a chalet puts its own address in the address bar
+ * (chalet/<slug>/), so it can be shared or bookmarked; closing it, or the
+ * phone's back button, returns to the street.
+ */
+let useUrls = false;
+let pushed = false;
+let titleBefore = '';
+function showUrl(b) {
+  if (!useUrls || !b || !b.slug) return;
+  const url = chaletUrl(b);
+  if (url === location.href.split('#')[0]) return;
+  if (!pushed) {
+    titleBefore = document.title;
+    history.pushState({ chalet: b.slug }, '', url);
+    pushed = true;
+  } else history.replaceState({ chalet: b.slug }, '', url);
+  document.title = `${b.name} · Front Street Makers`;
+}
+function leaveUrl() {
+  if (!pushed) return;
+  pushed = false;
+  document.title = titleBefore;
+  history.back();
+}
 
-export function setupProfileDialog({ onClosed } = {}) {
+/* "Share this chalet": the phone's share sheet, or copy the link */
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.share-chalet');
+  if (!btn) return;
+  const url = btn.dataset.url;
+  const status = btn.parentNode.querySelector('.share-status');
+  if (navigator.share) {
+    try { await navigator.share({ title: `${btn.dataset.name} · Front Street Makers`, url }); } catch (err) { /* closed the share sheet */ }
+    return;
+  }
+  try { await navigator.clipboard.writeText(url); if (status) status.textContent = 'Link copied'; }
+  catch (err) { if (status) status.textContent = url; }
+});
+
+export function setupProfileDialog({ onClosed, urls = false } = {}) {
   const dlg = $('#profile');
   if (!dlg) return;
   onClose = onClosed || null;
+  useUrls = urls && Boolean(window.history && history.pushState);
+  dlg.addEventListener('close', leaveUrl);
+  window.addEventListener('popstate', () => { if (pushed && dlg.open) { pushed = false; document.title = titleBefore; dlg.close(); } });
   $('#profile-close').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   $('#profile-prev').addEventListener('click', () => openProfile(dialogList[(dialogIndex - 1 + dialogList.length) % dialogList.length], dialogList));
@@ -164,6 +208,7 @@ export function openProfile(b, list = [b]) {
   $('#profile-pos').textContent = `${dialogIndex + 1} of ${list.length}`;
   if (!dlg.open) dlg.showModal();
   $('.dialog-inner', dlg).scrollTop = 0;
+  showUrl(b);
 }
 
 /*
@@ -190,8 +235,7 @@ function stepInside(dlg, b) {
     story.forEach((p) => note.appendChild(p));
   }
   // the contacts and the note on the counter
-  const pageLink = $('a.section-link', body);
-  const onCounter = [$('.links', body), $('.profile-note', body), pageLink ? pageLink.closest('p') : null].filter(Boolean);
+  const onCounter = [$('.links', body), $('.profile-note', body), $('.share-row', body)].filter(Boolean);
   if (onCounter.length) {
     const counter = document.createElement('div');
     counter.className = 'inside-counter';

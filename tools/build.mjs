@@ -5,7 +5,7 @@
 // and can include <!--#street--> and <!--#dialog--> where those blocks go.
 //
 // For search engines, the build also fetches the approved businesses from the
-// live API and writes one real HTML page per business (business/<slug>/), a
+// live API and writes one real HTML page per business (chalet/<slug>/), a
 // pre-rendered directory, structured data and a sitemap. The site is rebuilt
 // every night (.github/workflows/deploy.yml) so new businesses get their page.
 //
@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, cpSync, rmSync, ex
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { SITE, esc, businessPath, businessTitle, businessDescription, staticProfile, businessJsonLd, staticCard, directoryJsonLd } from './render.mjs';
+import { SITE, esc, businessPath, businessTitle, businessDescription, staticProfile, businessJsonLd, staticCard, directoryJsonLd, redirectPage } from './render.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (p) => join(root, 'src', p);
@@ -150,15 +150,19 @@ for (const file of readdirSync(src('pages')).filter((f) => f.endsWith('.html')))
   if (!meta.noindex && meta.path !== '404' && meta.page !== 'business') urls.push({ loc: `${SITE}/${meta.path || ''}` });
 }
 
-/* ---------- one real page per business ---------- */
+/* ---------- one real page per business: its chalet on the street ---------- */
 for (const b of businesses) {
   const path = businessPath(b);
   const rootPath = rootFor(path);
   const meta = {
-    title: businessTitle(b), fullTitle: true, description: businessDescription(b), nav: 'marketplace', page: 'business',
-    stall: true, module: 'business-page.js', noindex: Boolean(b.isDemo)
+    title: businessTitle(b), fullTitle: true, description: businessDescription(b), nav: 'marketplace', page: 'chalet',
+    street: true, module: 'market-page.js', noindex: Boolean(b.isDemo)
   };
-  const body = `<article id="business" class="wrap business-page" data-slug="${esc(b.slug)}">${staticProfile(b, rootPath)}</article>`;
+  // the street, with this chalet opened by the script; the profile below is
+  // what search engines and visitors without scripts read
+  const body = part('street') +
+    `<article id="business" class="wrap business-page" data-slug="${esc(b.slug)}">${staticProfile(b, rootPath)}</article>` +
+    part('dialog');
   write(path, assemble(meta, body, {
     extraHead: b.isDemo ? '' : businessJsonLd(b),
     canonicalPath: path,
@@ -167,6 +171,25 @@ for (const b of businesses) {
     rootPath
   }));
   if (!b.isDemo) urls.push({ loc: `${SITE}/${path}`, lastmod: String(b.publishedAt || today).slice(0, 10) });
+}
+
+/* ---------- old addresses forward to the chalet pages ----------
+   business/<slug>/ (the first addresses) and slugs that were tidied up
+   (tools/chalet-redirects.json), only when the target page exists. */
+const slugs = new Set(businesses.map((b) => b.slug));
+const forward = (from, to) => {
+  const dest = join(out, from, 'index.html');
+  if (existsSync(dest)) return;
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, redirectPage(to, from.split('/').filter(Boolean).length));
+};
+forward('business/', 'chalet/'); // business/?b=<slug>
+for (const slug of slugs) forward(`business/${slug}/`, `chalet/${slug}/`);
+const renamed = JSON.parse(readFileSync(join(root, 'tools/chalet-redirects.json'), 'utf8'));
+for (const [from, to] of Object.entries(renamed)) {
+  if (!slugs.has(to) || slugs.has(from)) continue;
+  forward(`chalet/${from}/`, `chalet/${to}/`);
+  forward(`business/${from}/`, `chalet/${to}/`);
 }
 
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>

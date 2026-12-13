@@ -144,14 +144,37 @@ async function readForm(request) {
 }
 
 /* ------------------------------------------------------------------ data access */
-async function uniqueSlug(db, name, exceptId = null) {
+/*
+ * A business's web address (chalet/<slug>/). With claim, a published business
+ * takes the clean address from an application that is not published (a
+ * duplicate or declined one), which moves to a suffixed address instead.
+ */
+async function uniqueSlug(db, name, exceptId = null, { claim = false } = {}) {
   const base = slugify(name);
   for (let i = 0; i < 50; i++) {
     const slug = i ? `${base}-${i + 1}` : base;
-    const row = await db.prepare('SELECT id FROM businesses WHERE slug = ?').bind(slug).first();
+    const row = await db.prepare('SELECT id, status FROM businesses WHERE slug = ?').bind(slug).first();
     if (!row || row.id === exceptId) return slug;
+    if (claim && row.status !== 'approved') {
+      await db.prepare('UPDATE businesses SET slug = ? WHERE id = ?').bind(`${slug}-${String(row.id).slice(0, 6).toLowerCase()}`, row.id).run();
+      return slug;
+    }
   }
   return `${base}-${uid().slice(0, 6)}`;
+}
+/* One-time tidy: give every published business its clean address (no "-2", no "sydney-s"). */
+async function adminTidySlugs(env) {
+  const rows = (await env.DB.prepare("SELECT id, name, slug FROM businesses WHERE status = 'approved' ORDER BY published_at, created_at").all()).results;
+  const changed = [];
+  for (const r of rows) {
+    if (r.slug === slugify(r.name)) continue;
+    const slug = await uniqueSlug(env.DB, r.name, r.id, { claim: true });
+    if (slug === r.slug) continue;
+    await env.DB.prepare('UPDATE businesses SET slug = ?, updated_at = ? WHERE id = ?').bind(slug, nowIso(), r.id).run();
+    await audit(env.DB, r.id, 'Web address changed', `${r.slug} → ${slug}`);
+    changed.push({ name: r.name, from: r.slug, to: slug });
+  }
+  return json({ changed });
 }
 async function getSettings(db) {
   const row = await db.prepare("SELECT value FROM settings WHERE key = 'rotation'").first();
@@ -271,7 +294,7 @@ async function notifyAdmin(env, subject, body) {
 }
 
 async function adminTestEmail(env) {
-  const r = await notifyAdmin(env, 'Front Street Makers: test email', 'This is a test from the admin dashboard. New applications and community stories will send an email like this one.');
+  const r = await notifyAdmin(env, 'Front Street Makers: test email', 'This is a test from the admin dashboard. New applications will send an email like this one.');
   return json(r, 200);
 }
 
@@ -464,7 +487,12 @@ async function adminUpdate(request, env, id) {
     }
     if ('chalk' in st) set.stall_chalk = text(st.chalk, 24);
   }
-  if ('slug' in body) set.slug = await uniqueSlug(env.DB, body.slug || row.name, id);
+  if ('slug' in body) set.slug = await uniqueSlug(env.DB, body.slug || row.name, id, { claim: row.status === 'approved' || body.status === 'approved' });
+  // on publication, a new business gets its clean address if a duplicate application held it
+  else if (body.status === 'approved' && row.status !== 'approved' && !row.published_at) {
+    const slug = await uniqueSlug(env.DB, row.name, id, { claim: true });
+    if (slug !== row.slug) set.slug = slug;
+  }
   if ('status' in body) {
     if (!STATUS_IDS.includes(body.status)) errors.status = 'Unknown status.';
     else {
@@ -691,6 +719,7 @@ export async function handle(request, env) {
     if (path === '/api/admin/settings' && (m === 'GET' || m === 'PUT')) return adminSettings(request, env);
     if (m === 'GET' && path === '/api/admin/rotation') return adminRotation(env, url);
     if (m === 'POST' && path === '/api/admin/test-email') return adminTestEmail(env);
+    if (m === 'POST' && path === '/api/admin/tidy-slugs') return adminTidySlugs(env);
     if (path === '/api/admin/stories' && m === 'GET') return adminStories(request, env, null);
     if ((match = path.match(/^\/api\/admin\/stories\/([0-9a-f-]+)$/)) && m === 'PATCH') return adminStories(request, env, match[1]);
   }

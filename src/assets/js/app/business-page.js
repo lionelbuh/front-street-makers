@@ -1,9 +1,7 @@
 /*
- * Business page. Each approved business has a pre-built page at business/<slug>/
- * (made at build time for search engines). This script refreshes it with the
- * latest data and adds the full-size photo viewer. It also serves the older
- * business/?b=<slug> links and businesses approved since the last nightly build
- * (through the 404 page).
+ * Simple business page for chalet/?b=<slug> links and for businesses approved
+ * since the last nightly build (served through the 404 page). Pre-built chalet
+ * pages (chalet/<slug>/) use market-page.js instead.
  */
 import { api } from './api.js';
 import { $, esc, root, bootChrome, profileHtml } from './ui.js';
@@ -22,6 +20,9 @@ const home = root() || '/';
   try {
     const b = await api.business(slug);
     document.title = `${b.name} · ${b.type} in ${b.city}, CA · Front Street Makers`;
+    // old business/ addresses and renamed businesses: show the current chalet address
+    const here = `/chalet/${b.slug}/`;
+    if (!location.search && !location.pathname.endsWith(here)) history.replaceState(null, '', location.pathname.replace(/\/(business|chalet)\/[a-z0-9-]+\/?$/, here));
     if (!prebuilt) {
       const desc = document.querySelector('meta[name="description"]');
       if (desc) desc.setAttribute('content', `${b.name}: ${b.summary}`);

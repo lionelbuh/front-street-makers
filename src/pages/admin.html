@@ -55,6 +55,10 @@
       <p class="hint">New applications send an email to the address set on the API (NOTIFY_EMAIL).</p>
       <div class="form-actions"><button type="button" class="btn btn-ghost" id="test-email">Send test email</button></div>
       <p id="test-email-result" class="hint" role="status"></p>
+      <h2 class="admin-sub">Chalet web addresses</h2>
+      <p class="hint">Each business has its own address, like frontstreetmakers.com/chalet/meringue-suisse/. Tidy them to remove “-2” endings and split names (“sydney-s”). Old addresses keep working. The site picks up new addresses at its next build (every night, or on the next update).</p>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" id="tidy-slugs">Tidy web addresses</button></div>
+      <p id="tidy-slugs-result" class="hint" role="status"></p>
       <h2 class="admin-sub">Next 7 days</h2>
       <p class="legend"><span class="feat feat-always">always</span> <span class="feat feat-pinned">pinned</span> <span class="feat feat-new">new</span> <span class="feat feat-rotation">rotation</span></p>
       <div class="table-wrap"><table class="admin-table"><tbody id="rotation-preview"></tbody></table></div>

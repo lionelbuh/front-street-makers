@@ -76,7 +76,7 @@ export const VALANCES = ['scallop', 'fringe', 'points'];
 export function slugify(name) {
   return String(name)
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .toLowerCase().replace(/&/g, ' and ').replace(/['’‘`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'business';
 }
 

@@ -295,3 +295,36 @@ test('admin: an invalid social link is reported, not silently erased', async () 
   assert.equal(r.status, 422);
   assert.match((await jsonOf(r)).fields.instagram, /Instagram handle/);
 });
+
+test('chalet addresses: clean slugs, a duplicate application gives way, and the one-time tidy', async () => {
+  const { slugify } = await import('../src/assets/js/app/catalog.js');
+  assert.equal(slugify("Sydney's Banners"), 'sydneys-banners');
+  assert.equal(slugify('Prep + Plate'), 'prep-plate');
+
+  const env = fakeEnv();
+  const token = await login(env);
+  // the same maker applies twice: the second one gets "-2" while the first holds the address
+  await call(env, 'POST', '/api/applications', { form: applicationForm({ name: 'Rad Mags' }) });
+  await call(env, 'POST', '/api/applications', { form: applicationForm({ name: 'Rad Mags', instagram: '@rad_mags' }) });
+  const list = (await jsonOf(await call(env, 'GET', '/api/admin/businesses', { token }))).businesses;
+  const second = list.find((b) => b.slug === 'rad-mags-2');
+  const first = list.find((b) => b.slug === 'rad-mags');
+  assert.ok(first && second);
+  // publishing the second one gives it the clean address; the unpublished duplicate moves aside
+  await call(env, 'PATCH', `/api/admin/businesses/${second.id}`, { token, body: { status: 'approved' } });
+  const pub = await jsonOf(await call(env, 'GET', '/api/businesses/rad-mags'));
+  assert.equal(pub.business.name, 'Rad Mags');
+  const dup = await jsonOf(await call(env, 'GET', `/api/admin/businesses/${first.id}`, { token }));
+  assert.match(dup.business.slug, /^rad-mags-[0-9a-f]{6}$/);
+
+  // a business published before this change keeps "-2" until the tidy
+  await call(env, 'POST', '/api/applications', { form: applicationForm({ name: "Sydney's Banners" }) });
+  const syd = (await jsonOf(await call(env, 'GET', '/api/admin/businesses', { token }))).businesses.find((b) => b.name === "Sydney's Banners");
+  await call(env, 'PATCH', `/api/admin/businesses/${syd.id}`, { token, body: { status: 'approved' } });
+  env.DB.raw.prepare('UPDATE businesses SET slug = ? WHERE id = ?').run('sydney-s-banners-2', syd.id);
+  assert.equal((await call(env, 'POST', '/api/admin/tidy-slugs')).status, 401, 'admin only');
+  const tidy = await jsonOf(await call(env, 'POST', '/api/admin/tidy-slugs', { token }));
+  assert.deepEqual(tidy.changed, [{ name: "Sydney's Banners", from: 'sydney-s-banners-2', to: 'sydneys-banners' }]);
+  assert.equal((await call(env, 'GET', '/api/businesses/sydneys-banners')).status, 200);
+  assert.deepEqual((await jsonOf(await call(env, 'POST', '/api/admin/tidy-slugs', { token }))).changed, [], 'nothing left to tidy');
+});

@@ -62,6 +62,7 @@ const remote = {
     saveSettings: (s) => request('/api/admin/settings', { method: 'PUT', body: s, admin: true }),
     rotation: (days = 7) => request(`/api/admin/rotation?days=${days}`, { admin: true }),
     testEmail: () => request('/api/admin/test-email', { method: 'POST', admin: true }),
+    tidySlugs: () => request('/api/admin/tidy-slugs', { method: 'POST', admin: true }),
     addShowcase: (id, form) => request(`/api/admin/businesses/${id}/showcase`, { method: 'POST', form, admin: true }),
     deleteShowcase: (id, sid) => request(`/api/admin/businesses/${id}/showcase/${sid}`, { method: 'DELETE', admin: true }),
     renewShowcase: (id) => request(`/api/admin/businesses/${id}/showcase/renew`, { method: 'POST', admin: true }),
@@ -369,6 +370,7 @@ const demo = {
       }
       return { days: out, approved: businesses.length, settings: normalizeSettings(db.settings) };
     },
+    async tidySlugs() { return { changed: [] }; },
     async stories() { return { stories: demoDb().stories }; },
     async updateStory(id, status) {
       const db = demoDb();
