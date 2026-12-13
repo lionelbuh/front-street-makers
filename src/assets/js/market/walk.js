@@ -1,37 +1,33 @@
 /*
- * WALK — stroll down Front Street between the Chalets (preview).
+ * Walk down Front Street: the street seen from a little above, without
+ * perspective, like a village in a storybook game. The ground is seen from
+ * above, the buildings and Chalets from the front (the same drawings as on the
+ * street), and whatever stands lower on the screen is nearer and passes in
+ * front. A small visitor walks along the street; the Chalet in front of them
+ * lights up and can be visited.
  *
- *   TH.mountWalk({ root, slots, onOpen, onOpenFree, onNear })
- *     root        the .walk element (a .market, so Daytime / Evening applies)
- *     slots       every Chalet along the street, in order: a business, or null
- *                 for an open Chalet
- *     onOpen(b)   step inside a business's Chalet
- *     onOpenFree  an open Chalet was chosen
- *
- * The same lightweight 3D street as the arch view (entrance.js), with the
- * same drawings: buildings, Chalets, lamps, trees and string lights from
- * street-scene.js and stall.js. The camera walks forward along the central
- * walkway. Only the stretch of street around the visitor is in the page at
- * any time, so 20 or 200 Chalets cost a phone the same.
+ * Everything moves sideways only (one 2D translation of the whole street), and
+ * only the stretch of street on screen is kept in the page, so it stays light
+ * on phones whatever the number of businesses.
  */
 (function () {
-  'use strict';
   const TH = (window.TH = window.TH || {});
   const $ = (s, el = document) => el.querySelector(s);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // stage and street geometry, as in the arch view
-  const SW = 2600, SH = 1000;
-  const LANE = 380, WALL = 760, SP = 700;
-  const CW = 300, CH = 375;            // a Chalet's size on the street
-  const EYE = 1300;                     // the CSS perspective: the visitor's eye
-  const AHEAD = 6200, BEHIND = 1150;    // what is kept in the page around the visitor
-  const START = -260;                   // standing just inside the arch
-  const STOP = 620;                     // how far in front of a Chalet the visitor stops
-  const SPEED = 1100;                   // walking speed, units per second
+  /* the street plan, in street units (a Chalet is 300 wide) */
+  const SP = 560;                 // from one Chalet to the next
+  const CW = 300, CH = 375;       // a Chalet on the street
+  const BACK = -210;              // where the old-town buildings stand
+  const STREET_TOP = -150, STREET_BOT = 520;
+  const LANE = 210;               // where the visitor walks
+  const FRONT = 610;              // lamps along the front edge
+  const SPEED = 560;              // the visitor's walking speed, per second
+  const NEAR = 150;               // close enough to a Chalet to visit it
+  const TILE = 2048;              // the ground is laid in pieces this long
 
-  TH.mountWalk = function mountWalk({ root, slots = [], onOpen = () => {}, onOpenFree = () => {}, onNear = () => {} } = {}) {
+  TH.mountWalk = function mountWalk({ root, slots = [], onOpen = () => {}, onOpenFree = () => {}, onNear = () => {}, onStart = () => {} } = {}) {
     const stage = $('.walk-stage', root);
     if (!stage || !TH.SCENE_KIT || !TH.renderChalet) return null;
     const K = TH.SCENE_KIT;
@@ -45,299 +41,260 @@
       <radialGradient id="halo"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb24a" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient></defs>`;
     const svg = (vb, body, extra = '') => `<svg viewBox="${vb}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" ${extra}>${defs}${body}</svg>`;
     const el = (tag, cls, style, html = '') => { const d = document.createElement(tag); d.className = cls; Object.assign(d.style, style); d.innerHTML = html; return d; };
+    const at = (node, x, y, w, h, z) => Object.assign(node.style, { left: n(x) + 'px', top: n(y) + 'px', width: n(w) + 'px', height: n(h) + 'px', zIndex: String(Math.round(z + 3000)) });
 
-    /* ---------- the fixed backdrop: sky, mountains and hills ---------- */
-    const sky = document.createElement('div');
-    TH.renderMountains(sky);
-    const mtn = sky.innerHTML.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-    TH.renderHills(sky);
-    const hills = sky.innerHTML.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
     stage.innerHTML = '';
-    stage.appendChild(el('div', 'walk-sky', {}, svg(`0 0 ${SW} ${SH}`, `<g transform="translate(-50,128)"><svg width="2700" height="820" viewBox="0 0 2700 820" preserveAspectRatio="none" overflow="visible">${mtn}${hills}</svg></g>`)));
     const world = el('div', 'walk-world', {});
     stage.appendChild(world);
-    // the gateway arch, in front of everything until the visitor walks through it
-    stage.appendChild(el('div', 'walk-arch', { left: (SW - 1600) / 2 + 'px', width: '1600px' }, svg('0 -60 1500 880', `<g class="ent-arch-g">${K.gatewayArch()}</g>`, 'preserveAspectRatio="xMidYMax slice"')));
 
-    /* ---------- the street plan: every piece and where it stands ---------- */
-    const items = [];      // { d0, d1, make }  d = distance down the street
-    const chalets = [];    // { b, side, d, i }
-    const last = Math.max(slots.length, 2);
-    const rows = Math.ceil(last / 2);
-    const LENGTH = 220 + rows * SP + 900;  // where the street ends
+    /* ---------- the plan: every piece and where it stands ---------- */
+    const items = [];       // { x0, x1, make }
+    const chalets = [];     // { b, i, x, y }
+    const count = Math.max(slots.length, 1);
+    const FIRST = 0, LAST = (count - 1) * SP;
+    const X0 = -1500, X1 = LAST + 1500;   // the street, end to end
+    const STAGGER = [0, -22, 14];
 
-    // the Chalets, two per row, staggered left and right
     slots.forEach((b, i) => {
-      const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
-      const d = (side < 0 ? 220 : 570) + row * SP;
-      const c = { b, side, d, i };
+      const c = { b, i, x: i * SP, y: STAGGER[i % 3] };
       chalets.push(c);
-      items.push({ d0: d - 40, d1: d + 40, chalet: c, make: () => makeChalet(c) });
+      items.push({ x0: c.x - 260, x1: c.x + 260, make: () => makeChalet(c) });
     });
-    // lamps and pepper trees between them, as in the arch view
-    for (let row = 0; row < rows; row++) {
-      [-1, 1].forEach((side) => {
-        const ld = (side < 0 ? 220 : 570) + row * SP + SP / 2;
-        if (ld > LENGTH - 500) return;
-        const tree = (row + (side > 0 ? 1 : 0)) % 3 === 2;
-        items.push({ d0: ld - 10, d1: ld + 10, make: () => (tree ? makeTree(side, ld, row) : makeLamp(side, ld)) });
-      });
+    // lamps between the Chalets (a pepper tree now and then), string lights from lamp to lamp
+    for (let i = -1; i < count; i++) {
+      const x = i * SP + SP / 2;
+      const tree = i >= 0 && i % 3 === 1;
+      items.push({ x0: x - 330, x1: x + 330, make: () => (tree ? makeTree(x, 30, i) : makeLamp(x, 40)) });
+      if (i < count - 1) items.push({ x0: x, x1: x + SP, make: () => makeFestoon(x, i) });
     }
-    // string lights across the street
-    for (let d = 250; d < LENGTH - 300; d += 650) items.push({ d0: d - 10, d1: d + 10, make: () => makeFestoon(d) });
-    // the facades along both sides, one building at a time
-    const LEFT = [['victorianGrey', 360], ['westernBalcony', 340], ['hotelTemecula', 520], ['tree', 140], ['victorianGrey', 360], ['mercantile', 380], ['bank1914', 400], ['weltyStore', 360], ['machadoStore', 420]];
-    const RIGHT = [['bank1914', 400], ['woodClock', 400], ['theaterRow', 440], ['tree', 140], ['weltyStore', 360], ['falseFront', 260], ['mercantile', 380], ['victorianGrey', 360], ['bank1914', 400]];
-    [[LEFT, -1], [RIGHT, 1]].forEach(([list, side]) => {
-      let d = -1100, k = 0;
-      while (d < LENGTH) {
-        const [type, w] = list[k % list.length];
-        const d0 = d, seed = (side < 0 ? 4 : 11) + k;
-        items.push({ d0, d1: d0 + 2 * w, make: () => makeFacade(side, d0, type, w, seed) });
-        d += 2 * w; k++;
-      }
-    });
-    // the walkway and boardwalks, in tiles
-    const TILE = 704;  // 16 paving rows of 44; short tiles keep each 3D layer small
-    for (let d = -1100; d < LENGTH + 600; d += TILE) items.push({ d0: d, d1: d + TILE, make: () => makeGround(d) });
-    // the end of the street
-    items.push({ d0: LENGTH, d1: LENGTH + 10, make: makeEnd });
-    items.sort((a, b) => a.d0 - b.d0);
+    // lamps along the front edge
+    for (let x = -SP; x <= LAST + SP; x += SP * 2) items.push({ x0: x - 80, x1: x + 80, make: () => makeLamp(x + SP * 0.75, FRONT) });
+    // the old-town buildings along the back, one at a time
+    const ROW = [['victorianGrey', 360], ['bank1914', 400], ['westernBalcony', 340], ['woodClock', 400], ['hotelTemecula', 520], ['tree', 140],
+      ['mercantile', 380], ['theaterRow', 440], ['weltyStore', 360], ['falseFront', 260], ['machadoStore', 420], ['tree', 140]];
+    for (let x = X0 - 400, k = 0; x < X1 + 400; k++) {
+      const [type, w] = ROW[k % ROW.length];
+      const x0 = x, seed = 5 + k;
+      items.push({ x0, x1: x0 + 2 * w, make: () => makeFacade(x0, type, w, seed) });
+      x += 2 * w;
+    }
+    // the ground, in pieces
+    for (let x = X0 - 400; x < X1 + 400; x += TILE) items.push({ x0: x, x1: x + TILE, make: () => makeGround(x) });
+    // signposts at both ends
+    items.push({ x0: -900, x1: -500, make: () => makeSign(-700, 'Front Street', 'THE MAKERS OF SOUTHERN CALIFORNIA') });
+    items.push({ x0: LAST + 500, x1: LAST + 900, make: () => makeSign(LAST + 700, 'End of Front Street', 'EVERY BUSINESS IS IN THE MARKETPLACE') });
 
     /* ---------- pieces ---------- */
-    function place(node, d) { node.style.transform = `translateZ(${-d}px)` + (node.dataset.rot || ''); }
     function makeChalet(c) {
       const k = CW / TH.CHALET.width, BW = TH.CHALET.box * k, BL = TH.CHALET.left * k;
-      const node = el('button', 'walk-chalet' + (c.b ? '' : ' walk-chalet--open'), {
-        left: c.side * 540 - CW / 2 - BL + 'px', top: -CH + 'px', width: BW + 'px', height: CH + 'px',
-        transformOrigin: `${((BL + CW / 2) / BW) * 100}% 100%`
-      }, c.b ? TH.renderChalet(c.b) : TH.renderEmptyChalet());
+      const node = el('button', 'walk-chalet' + (c.b ? '' : ' walk-chalet--open'), {}, c.b ? TH.renderChalet(c.b) : TH.renderEmptyChalet());
+      at(node, c.x - CW / 2 - BL, c.y - CH, BW, CH, c.y);
       node.type = 'button';
       node.tabIndex = -1;
-      node.dataset.rot = ` rotateY(${-c.side * 62}deg)`;
       node.setAttribute('aria-hidden', 'true');
       const show = c.b && Array.isArray(c.b.showcase) ? c.b.showcase.filter((p) => p.thumb || p.url).slice(0, 4) : [];
       if (show.length) node.insertAdjacentHTML('beforeend', `<span class="chalet-show" aria-hidden="true">${show.map((p, j) => `<span class="cs-item${j ? '' : ' on'}"><img src="${esc(p.thumb || p.url)}" alt="" loading="lazy" decoding="async"><span class="cs-tag"><span class="cs-name">${esc(p.name)}</span>${p.price ? `<span class="cs-price">${esc(p.price)}</span>` : ''}</span></span>`).join('')}</span>`);
       node.addEventListener('click', (e) => { e.stopPropagation(); chooseChalet(c); });
       c.node = node;
       if (c === near) node.classList.add('is-near');
-      place(node, c.d);
       return node;
     }
-    function makeLamp(side, d) {
+    function makeLamp(x, y) {
       K.resetLights();
       const lamp = K.twinLamp(60, 430, 60);
-      const st = { left: side * 400 - 78 + 'px', top: '-559px', width: '156px', height: '559px' };
-      const wrap = el('div', 'walk-group', {});
-      const a = el('div', 'walk-plane', st, svg('0 0 120 430', lamp));
-      const g = el('div', 'walk-glow', st, svg('0 0 120 430', K.lights()));
-      g.style.transform = 'translateZ(2px)';
-      wrap.append(a, g);
-      place(wrap, d);
-      return wrap;
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 78, y - 559, 156, 559, y);
+      g.innerHTML = `<div class="walk-art">${svg('0 0 120 430', ell(60, 428, 34, 7, 'fill="rgba(30,20,10,.25)"') + lamp)}</div><div class="walk-glow">${svg('0 0 120 430', K.lights())}</div>`;
+      return g;
     }
-    function makeTree(side, d, row) {
-      const node = el('div', 'walk-plane walk-tree', { left: side * 430 - 323 + 'px', top: '-619px', width: '646px', height: '619px' },
-        svg('-40 110 380 364', `<g class="ent-sway">${K.tree(0, 300, 40 + row * 7 + side, { top: 150 })}</g>`));
-      place(node, d);
-      return node;
+    function makeTree(x, y, i) {
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 323, y - 619, 646, 619, y);
+      g.innerHTML = `<div class="walk-art">${svg('-40 110 380 364', ell(150, 470, 120, 12, 'fill="rgba(30,20,10,.2)"') + `<g class="ent-sway">${K.tree(0, 300, 40 + i * 7, { top: 150 })}</g>`)}</div>`;
+      return g;
     }
-    function makeFestoon(d) {
-      let cord = '', glow = '';
-      const sag = 90 + (d % 3) * 20;
-      cord += `<path d="M0,20 Q760,${20 + 2 * sag} 1520,20" stroke="#2d2a26" stroke-width="3" fill="none"/>`;
-      for (let i = 1; i < 20; i++) {
-        const t = i / 20, bx = 2 * t * (1 - t) * 760 + t * t * 1520, by = (1 - t) * (1 - t) * 20 + 2 * t * (1 - t) * (20 + 2 * sag) + t * t * 20;
-        cord += `<path d="M${n(bx)},${n(by)} v10" stroke="#2d2a26" stroke-width="2"/>` + ell(bx, by + 18, 6.5, 9, 'class="bulb"');
-        glow += circ(bx, by + 18, 30, 'fill="url(#halo)"') + ell(bx, by + 18, 6, 8.5, 'fill="#fff1c9"');
+    function makeFestoon(x, i) {
+      // from one lamp head to the next, above the Chalets
+      const sag = 54 + (i % 3) * 14, W = SP, H = 130;
+      let cord = `<path d="M0,10 Q${W / 2},${10 + 2 * sag} ${W},10" stroke="#2d2a26" stroke-width="2.4" fill="none"/>`, glow = '';
+      for (let j = 1; j < 9; j++) {
+        const t = j / 9, bx = t * W, by = (1 - t) * (1 - t) * 10 + 2 * t * (1 - t) * (10 + 2 * sag) + t * t * 10;
+        cord += `<path d="M${n(bx)},${n(by)} v7" stroke="#2d2a26" stroke-width="1.6"/>` + ell(bx, by + 13, 5, 7, 'class="bulb"');
+        glow += circ(bx, by + 13, 24, 'fill="url(#halo)"') + ell(bx, by + 13, 4.6, 6.5, 'fill="#fff1c9"');
       }
-      const st = { left: -WALL + 'px', top: '-840px', width: 2 * WALL + 'px', height: '300px' };
-      const wrap = el('div', 'walk-group', {});
-      const g = el('div', 'walk-glow', st, svg('0 0 1520 300', glow));
-      g.style.transform = 'translateZ(2px)';
-      wrap.append(el('div', 'walk-plane', st, svg('0 0 1520 300', cord)), g);
-      place(wrap, d);
-      return wrap;
+      const g = el('div', 'walk-piece', {});
+      at(g, x, 40 - 528, W, H, 200);
+      g.innerHTML = `<div class="walk-art">${svg(`0 0 ${W} ${H}`, cord)}</div><div class="walk-glow">${svg(`0 0 ${W} ${H}`, glow)}</div>`;
+      return g;
     }
-    function makeFacade(side, d0, type, w, seed) {
+    function makeFacade(x0, type, w, seed) {
       K.resetLights();
       const body = (type === 'tree' ? K.tree(-30, w + 60, seed * 17) : K[type](0, w, { color: '#d8cdb6', parapet: 'peak' })) +
         rect(0, K.BASE, w, 20, 'fill="#9c7c5a"') + rect(0, K.BASE, w, 20, 'fill="url(#ent-planks)"');
       const lights = K.lights();
-      const W2 = 2 * w, h = 980;
-      // left side: the building's left end is nearest; right side: its right end is nearest
-      const base = side < 0
-        ? { left: -WALL + 'px', top: -h + 'px', width: W2 + 'px', height: h + 'px', transformOrigin: '0 100%' }
-        : { left: WALL - W2 + 'px', top: -h + 'px', width: W2 + 'px', height: h + 'px', transformOrigin: '100% 100%' };
-      const rot = side < 0 ? 'rotateY(90deg)' : 'rotateY(-90deg)';
-      const wrap = el('div', 'walk-group', {});
-      const a = el('div', 'walk-plane', base, svg(`0 0 ${w} 490`, body));
-      a.style.transform = rot;
-      wrap.appendChild(a);
-      if (lights) {
-        const g = el('div', 'walk-glow', base, svg(`0 0 ${w} 490`, lights));
-        g.style.transform = `translateX(${-side * 3}px) ${rot}`;
-        wrap.appendChild(g);
-      }
-      // the facade begins at d0 and runs 2w down the street
-      place(wrap, side < 0 ? d0 : d0 + W2);
-      return wrap;
+      const g = el('div', 'walk-piece', {});
+      at(g, x0, BACK - 980, 2 * w, 980, BACK - 400);
+      g.innerHTML = `<div class="walk-art">${svg(`0 0 ${w} 490`, body)}</div>` + (lights ? `<div class="walk-glow">${svg(`0 0 ${w} 490`, lights)}</div>` : '');
+      return g;
     }
-    function makeGround(d) {
-      const wrap = el('div', 'walk-group', {});
-      const flat = { top: '0', height: TILE + 'px', transformOrigin: '50% 0', transform: 'rotateX(-90deg)' };
-      wrap.appendChild(el('div', 'walk-plane walk-floor', Object.assign({ left: -LANE + 'px', width: 2 * LANE + 'px' }, flat)));
-      [-1, 1].forEach((side) => wrap.appendChild(el('div', 'walk-plane walk-boards', Object.assign({ left: (side < 0 ? -WALL : LANE) + 'px', width: WALL - LANE + 'px' }, flat))));
-      place(wrap, d);
-      return wrap;
+    function makeGround(x) {
+      const g = el('div', 'walk-ground', {});
+      at(g, x, BACK - 30, TILE + 1, 1500, -2000);
+      g.innerHTML = `<div class="wg-boards" style="top:0;height:${STREET_TOP - BACK + 30}px"></div>` +
+        `<div class="wg-paving" style="top:${STREET_TOP - BACK + 30}px;height:${STREET_BOT - STREET_TOP}px"></div>` +
+        `<div class="wg-curb" style="top:${STREET_BOT - BACK + 30}px;height:22px"></div>` +
+        `<div class="wg-boards wg-boards--front" style="top:${STREET_BOT - BACK + 52}px;height:120px"></div>` +
+        `<div class="wg-grass" style="top:${STREET_BOT - BACK + 172}px;bottom:0"></div>`;
+      return g;
     }
-    function makeEnd() {
-      K.resetLights();
-      let ex = 0, eb = '';
-      [['hotelTemecula', 520], ['tree', 120], ['woodClock', 400]].forEach(([type, w]) => { eb += type === 'tree' ? K.tree(ex - 30, w + 60, 77) : K[type](ex, w); ex += w; });
-      eb += rect(0, K.BASE, ex, 20, 'fill="#9c7c5a"');
-      const eh = 490 * ((2 * WALL) / ex);
-      const st = { left: -WALL + 'px', top: -eh + 'px', width: 2 * WALL + 'px', height: eh + 'px' };
-      const wrap = el('div', 'walk-group', {});
-      const g = el('div', 'walk-glow', st, svg(`0 0 ${ex} 490`, K.lights()));
-      g.style.transform = 'translateZ(3px)';
-      wrap.append(el('div', 'walk-plane', st, svg(`0 0 ${ex} 490`, eb)), g);
-      // the signpost, in front of the last buildings
-      const sign = `${rect(146, 0, 8, 266, 'fill="#5e4430"')}${rect(0, 20, 300, 80, 'rx="4" fill="#c9a77c"')}${rect(6, 26, 288, 68, 'rx="3" fill="#efe3c8"')}` +
-        `<text x="150" y="56" text-anchor="middle" class="sign-paint" font-size="19" fill="#3b2f25">End of Front Street</text>` +
-        `<text x="150" y="80" text-anchor="middle" class="sign-small" font-size="10" fill="#6b4a32" letter-spacing="1.6">EVERY BUSINESS IS IN THE MARKETPLACE</text>`;
-      const s = el('div', 'walk-plane', { left: '-300px', top: '-532px', width: '600px', height: '532px' }, svg('0 0 300 266', sign));
-      s.style.transform = 'translateZ(700px)';
-      wrap.appendChild(s);
-      place(wrap, LENGTH);
-      return wrap;
+    function makeSign(x, title, small) {
+      const sign = `${ell(150, 264, 40, 5, 'fill="rgba(30,20,10,.25)"')}${rect(146, 0, 8, 266, 'fill="#5e4430"')}${rect(0, 20, 300, 80, 'rx="4" fill="#c9a77c"')}${rect(6, 26, 288, 68, 'rx="3" fill="#efe3c8"')}` +
+        `<text x="150" y="58" text-anchor="middle" class="sign-paint" font-size="${title.length > 14 ? 19 : 24}" fill="#3b2f25">${esc(title)}</text>` +
+        `<text x="150" y="80" text-anchor="middle" class="sign-small" font-size="9" fill="#6b4a32" letter-spacing="1.4">${esc(small)}</text>`;
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 200, 120 - 355, 400, 355, 120);
+      g.innerHTML = `<div class="walk-art">${svg('0 0 300 266', sign)}</div>`;
+      return g;
     }
 
-    /* ---------- strollers on the walkway ---------- */
+    /* ---------- people: the visitor and a few strollers ---------- */
+    const C = TH.crowdKit;
+    const person = (type, r, P) => {
+      const shape = C.makeGroup(type, r);
+      const w = (shape.maxX - shape.minX) * P, h = (shape.bottom - shape.top) * P;
+      const node = el('div', 'walk-person walker', {},
+        `<svg viewBox="${shape.minX} ${shape.top} ${shape.maxX - shape.minX} ${shape.bottom - shape.top}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="figure">${shape.svg}</g></svg>`);
+      node.style.width = n(w) + 'px'; node.style.height = n(h) + 'px';
+      world.appendChild(node);
+      return { node, w, h };
+    };
+    const me = { x: -560, target: null, dir: 1, moving: false };
+    if (C) {
+      const p = person('single', C.rng(9), 1.15);
+      Object.assign(me, p);
+      me.node.classList.add('walk-me');
+      me.node.insertAdjacentHTML('afterbegin', '<span class="walk-me-ring" aria-hidden="true"></span>');
+    }
     const people = [];
-    if (TH.crowdKit && !reduceMotion.matches) {
-      const C = TH.crowdKit, r = C.rng(271);
-      ['couple', 'single', 'family', 'single', 'grand', 'dog', 'couple', 'single'].forEach((type) => {
-        const shape = C.makeGroup(type, r), P = 1.6;
-        const w = (shape.maxX - shape.minX) * P, h = (shape.bottom - shape.top) * P;
-        const node = el('div', 'walk-person walker walking', { left: -w / 2 + 'px', top: -h + 'px', width: w + 'px', height: h + 'px' },
-          `<svg viewBox="${shape.minX} ${shape.top} ${shape.maxX - shape.minX} ${shape.bottom - shape.top}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="figure">${shape.svg}</g></svg>`);
-        world.appendChild(node);
-        const g = { node, d: 900 + r() * 4600, x: -280 + r() * 560, vd: (r() < 0.5 ? 1 : -1) * (90 + r() * 60), vx: (r() < 0.5 ? -1 : 1) * (10 + r() * 14) };
-        node.classList.toggle('walker--left', g.vx < 0);
+    if (C && !reduceMotion.matches) {
+      const r = C.rng(271);
+      ['couple', 'family', 'single', 'grand', 'dog', 'couple', 'single'].forEach((type, i) => {
+        const p = person(type, r, 1.1);
+        p.node.classList.add('walking');
+        const g = Object.assign(p, { x: -1200 + i * 520 + r() * 300, y: 70 + ((i * 67) % 400), v: (r() < 0.5 ? -1 : 1) * (38 + r() * 30), r });
+        if (Math.abs(g.y - LANE) < 30) g.y += 60;
         people.push(g);
       });
     }
 
-    /* ---------- keeping only what is near ---------- */
-    const mounted = new Map();
-    function cull() {
-      const lo = cam - BEHIND, hi = cam + AHEAD;
-      for (const it of items) {
-        const want = it.d1 > lo && it.d0 < hi;
-        const has = mounted.get(it);
-        if (want && !has) { const node = it.make(); world.appendChild(node); mounted.set(it, node); }
-        else if (!want && has) { has.remove(); mounted.delete(it); if (it.chalet) it.chalet.node = null; }
-      }
+    /* ---------- the view: scale and camera ---------- */
+    let s = 0.5, viewW = 2000, viewH = 1200, camX = 0, anchorY = 0.55;
+    function fit() {
+      const W = root.clientWidth, H = root.clientHeight;
+      if (!W || !H) return;
+      s = Math.min(H / 1250, W / 900);
+      viewW = W / s; viewH = H / s;
+      anchorY = H > W ? 0.5 : 0.56;
+      place(true);
     }
 
-    /* ---------- the camera ---------- */
-    let cam = START, vel = 0, target = null, yaw = 0, look = 0, entered = false;
-    const MAXCAM = LENGTH - 1500;
-    const stopFor = (c) => Math.max(START, c.d - STOP);
-    function nearest() {
-      let best = null, bd = 1e9;
-      for (const c of chalets) {
-        const ahead = c.d - cam;
-        if (ahead < 300 || ahead > 1150) continue;
-        const dist = Math.abs(ahead - STOP);
-        if (dist < bd) { bd = dist; best = c; }
+    /* ---------- keeping only what is on screen ---------- */
+    const mounted = new Map();
+    function cull() {
+      const lo = camX - viewW * 0.6, hi = camX + viewW * 1.6;
+      for (const it of items) {
+        const want = it.x1 > lo && it.x0 < hi;
+        const has = mounted.get(it);
+        if (want && !has) { const node = it.make(); world.appendChild(node); mounted.set(it, node); }
+        else if (!want && has) { has.remove(); mounted.delete(it); }
       }
+      for (const c of chalets) if (c.node && !c.node.isConnected) c.node = null;
+    }
+
+    /* ---------- the visitor and the Chalets ---------- */
+    let near = null, entered = false;
+    function nearest() {
+      let best = null, bd = NEAR;
+      for (const c of chalets) { const d = Math.abs(c.x - me.x); if (d < bd) { bd = d; best = c; } }
       return best;
     }
-    let near = null;
     function setNear(c) {
       if (c === near) return;
       if (near && near.node) near.node.classList.remove('is-near');
       near = c;
       if (near && near.node) near.node.classList.add('is-near');
-      onNear(near ? { b: near.b, side: near.side, index: near.i } : null);
+      onNear(near ? { b: near.b, side: 0, index: near.i } : null);
     }
     function chooseChalet(c) {
-      if (!entered) return;
-      if (c === near && Math.abs(c.d - cam - STOP) < 260) return c.b ? onOpen(c.b) : onOpenFree();
-      walkTo(stopFor(c));
+      if (!entered) { start(); return; }
+      if (c === near && Math.abs(c.x - me.x) < 40) { c.b ? onOpen(c.b) : onOpenFree(); return; }
+      walkTo(c.x);
     }
-    function walkTo(z) { target = Math.min(MAXCAM, Math.max(START, z)); }
-
-    /* ---------- fit the stage to the frame ---------- */
-    function fit() {
-      const W = root.clientWidth, H = root.clientHeight;
-      if (!W || !H) return;
-      // a phone held upright sees a wider slice of the street than a plain "cover" would give
-      const k = Math.min(Math.max(W / SW, H / SH), W / 1500);
-      stage.style.transform = `translate(${n(W / 2 - 1300 * k)}px,${n(H * 0.46 - 500 * k)}px) scale(${k})`;
-    }
-    fit();
-    if (window.ResizeObserver) new ResizeObserver(fit).observe(root);
-    else window.addEventListener('resize', fit);
-
-    /* ---------- moving: keys, wheel, drag and swipe, buttons ---------- */
-    const keys = new Set();
-    let hold = 0; // -1 / 0 / 1 from the on-screen buttons
-    root.addEventListener('keydown', (e) => {
-      if (!entered) return;
-      const k = e.key.toLowerCase();
-      if (['arrowup', 'w', 'arrowdown', 's'].includes(k)) { keys.add(k); target = null; e.preventDefault(); }
-      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); stepChalet(1); }
-      else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); stepChalet(-1); }
-      else if (k === 'enter' && near && e.target === root) { e.preventDefault(); chooseChalet(near); }
-    });
-    root.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => keys.clear());
+    function walkTo(x) { me.target = Math.min(LAST + 300, Math.max(-560, x)); }
     function stepChalet(dir) {
-      const here = target == null ? cam : target;
-      const list = chalets.map(stopFor);
-      const next = dir > 0 ? list.find((z) => z > here + 40) : list.slice().reverse().find((z) => z < here - 40);
-      if (next != null) walkTo(next);
+      const here = me.target == null ? me.x : me.target;
+      const next = dir > 0 ? chalets.find((c) => c.x > here + 20) : chalets.slice().reverse().find((c) => c.x < here - 20);
+      if (next) walkTo(next.x);
     }
-    root.addEventListener('wheel', (e) => {
-      if (!entered) return;
-      e.preventDefault();
-      const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
-      walkTo((target == null ? cam : target) + dy * 2.2);
-    }, { passive: false });
+    function start() {
+      if (entered) return;
+      onStart();
+    }
+
+    /* ---------- moving: keys, taps, swipes, buttons ---------- */
+    const keys = new Set();
+    let hold = 0;
+    const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('dialog[open]')) return;
+      const k = e.key.toLowerCase();
+      const move = ['arrowleft', 'arrowright', 'a', 'd'].includes(k), up = ['arrowup', 'w'].includes(k);
+      if (!move && !up && k !== 'enter') return;
+      if (!entered) { if (move || up) { e.preventDefault(); start(); } return; }
+      if (move) { e.preventDefault(); keys.add(k); me.target = null; }
+      else if (up) { e.preventDefault(); if (near) chooseChalet(near); }
+      else if (k === 'enter' && near && (e.target === document.body || e.target === root)) { e.preventDefault(); chooseChalet(near); }
+    });
+    document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => { keys.clear(); hold = 0; });
+
     let drag = null;
     root.addEventListener('pointerdown', (e) => {
-      if (!entered || e.button > 0 || e.target.closest('.walk-ui')) return;
-      drag = { y: e.clientY, x: e.clientX, cam, t: performance.now(), moved: false, id: e.pointerId };
+      if (e.button > 0 || e.target.closest('.walk-ui')) return;
+      drag = { x: e.clientX, me: me.x, id: e.pointerId, moved: false };
     });
     root.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse' && !drag) { look = ((e.clientX / root.clientWidth) - 0.5) * 6; }
-      if (!drag || e.pointerId !== drag.id) return;
-      const dy = e.clientY - drag.y;
-      if (!drag.moved && Math.abs(dy) < 8) return;
+      if (!drag || e.pointerId !== drag.id || !entered) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 10) return;
       if (!drag.moved) { drag.moved = true; try { root.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } }
-      // swipe up (or drag up) walks forward
-      const per = 3200 / Math.max(root.clientHeight, 300);
-      target = null; vel = 0;
-      cam = Math.min(MAXCAM, Math.max(START, drag.cam - dy * per));
-      const now = performance.now();
-      drag.v = (drag.lastCam != null ? (cam - drag.lastCam) / Math.max(1, now - drag.lastT) * 1000 : 0);
-      drag.lastCam = cam; drag.lastT = now;
+      // the street follows the finger: swiping left walks to the right
+      me.target = Math.min(LAST + 300, Math.max(-560, drag.me - dx / s));
     });
     const endDrag = (e) => {
       if (!drag || (e && e.pointerId !== drag.id)) return;
-      if (drag.moved) { vel = Math.max(-2600, Math.min(2600, drag.v || 0)); root.dataset.justDragged = '1'; setTimeout(() => delete root.dataset.justDragged, 60); }
+      if (drag.moved) {
+        root.dataset.justDragged = '1';
+        setTimeout(() => delete root.dataset.justDragged, 60);
+        const c = chalets.reduce((a, c) => (Math.abs(c.x - me.target) < Math.abs(a.x - me.target) ? c : a), chalets[0]);
+        if (c && Math.abs(c.x - me.target) < SP * 0.4) me.target = c.x;
+      }
       drag = null;
     };
     root.addEventListener('pointerup', endDrag);
     root.addEventListener('pointercancel', endDrag);
-    root.addEventListener('click', (e) => { if (root.dataset.justDragged) e.stopPropagation(); }, true);
+    root.addEventListener('click', (e) => {
+      if (root.dataset.justDragged) { e.stopPropagation(); return; }
+      if (e.target.closest('.walk-ui, .walk-chalet') || !entered) return;
+      // a tap on the street: walk there
+      walkTo(camX + e.clientX / s);
+    }, true);
     const holdBtn = (btn, dir) => {
       if (!btn) return;
-      const on = (e) => { e.preventDefault(); hold = dir; target = null; };
-      const off = () => { hold = 0; };
+      let since = 0;
+      const on = (e) => { e.preventDefault(); if (!entered) { start(); return; } hold = dir; me.target = null; since = performance.now(); };
+      // a quick tap goes to the next Chalet; holding the button walks
+      const off = () => { if (!hold) return; hold = 0; if (performance.now() - since < 300) stepChalet(dir); else snap(); };
       btn.addEventListener('pointerdown', on);
       ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, off));
       btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stepChalet(dir); } });
@@ -345,47 +302,61 @@
     };
     holdBtn($('.walk-fwd', root), 1);
     holdBtn($('.walk-back', root), -1);
+    // after walking freely, finish in front of the nearest Chalet
+    function snap() {
+      const c = chalets.reduce((a, c) => (Math.abs(c.x - me.x) < Math.abs(a.x - me.x) ? c : a), chalets[0]);
+      if (c) me.target = c.x;
+    }
 
-    /* ---------- the walking loop ---------- */
-    let lastT = performance.now(), frame = 0;
+    /* ---------- the loop ---------- */
+    let lastT = performance.now(), frame = 0, wasKey = false;
+    function place(force) {
+      const want = Math.min(X1 - viewW, Math.max(X0, me.x - viewW * 0.45));
+      camX = force ? want : camX + (want - camX) * 0.12;
+      if (Math.abs(want - camX) < 0.5) camX = want;
+      const camY = 0 - viewH * anchorY;
+      world.style.transform = `translate3d(${n(-camX * s)}px,${n(-camY * s)}px,0) scale(${n(s * 1000) / 1000})`;
+      if (force) cull();
+    }
     function tick(now) {
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
-      const fwd = keys.has('arrowup') || keys.has('w') ? 1 : keys.has('arrowdown') || keys.has('s') ? -1 : hold;
-      if (!entered) { /* standing at the arch */ }
-      else if (fwd) { vel += (fwd * SPEED - vel) * Math.min(1, dt * 5); }
-      else if (target != null) {
-        const diff = target - cam;
-        vel = reduceMotion.matches ? diff / Math.max(dt, 0.016) : Math.max(-SPEED * 1.6, Math.min(SPEED * 1.6, diff * 3.2));
-        if (Math.abs(diff) < 2) { cam = target; target = null; vel = 0; }
-      } else if (!drag) {
-        vel *= Math.pow(0.04, dt);
-        if (Math.abs(vel) < 25) {
-          vel = 0;
-          // drift gently to a stop in front of a nearby Chalet
-          const c = nearest();
-          if (c && Math.abs(stopFor(c) - cam) < 220 && Math.abs(stopFor(c) - cam) > 2) target = stopFor(c);
-        }
+      const key = keys.has('arrowright') || keys.has('d') ? 1 : keys.has('arrowleft') || keys.has('a') ? -1 : hold;
+      let v = 0;
+      if (entered && key) v = key * SPEED;
+      else if (me.target != null) {
+        const diff = me.target - me.x;
+        const sp = Math.max(SPEED, Math.abs(diff) * 2.2);
+        if (Math.abs(diff) < 3 || reduceMotion.matches) { me.x = me.target; me.target = null; }
+        else v = Math.sign(diff) * Math.min(sp, Math.abs(diff) / dt);
       }
-      if (!drag) cam = Math.min(MAXCAM, Math.max(START, cam + vel * dt));
-      if (cam <= START || cam >= MAXCAM) vel = 0;
-
-      // look a little toward the Chalet in front of you (more on an upright phone)
-      const c = entered ? nearest() : null;
-      const moving = Math.abs(vel) > 120;
-      const portrait = root.clientHeight > root.clientWidth;
-      const want = c && !moving ? c.side * (portrait ? 13 : 5) : 0;
-      yaw += ((want + look) - yaw) * Math.min(1, dt * (reduceMotion.matches ? 60 : 2.4));
-      world.style.transform = `translateZ(${EYE}px) rotateY(${n(yaw)}deg) translateZ(${n(cam - EYE)}px)`;
-      if (frame++ % 6 === 0) cull();
-      setNear(c);
+      const k2 = keys.size > 0;
+      if (wasKey && !k2) snap();
+      wasKey = k2;
+      me.x = Math.min(LAST + 300, Math.max(-560, me.x + v * dt));
+      const moving = Math.abs(v) > 1;
+      if (moving) me.dir = Math.sign(v);
+      if (me.node) {
+        me.node.classList.toggle('walking', moving);
+        me.node.classList.toggle('walker--left', me.dir < 0);
+        me.node.style.transform = `translate3d(${n(me.x - me.w / 2)}px,${n(LANE - me.h)}px,0)`;
+        me.node.style.zIndex = String(LANE + 3000);
+      }
+      place(false);
+      if (frame++ % 8 === 0) cull();
+      // the Chalet in front of the visitor, once they stand still (it stays lit while they set off)
+      if (!entered) setNear(null);
+      else if (!moving) setNear(nearest());
+      else if (near && Math.abs(near.x - me.x) > 40) setNear(null);
 
       for (const g of people) {
-        g.d += g.vd * dt; g.x += g.vx * dt;
-        if (Math.abs(g.x) > LANE - 70) { g.vx = -g.vx; g.x = Math.sign(g.x) * (LANE - 70); g.node.classList.toggle('walker--left', g.vx < 0); }
-        if (g.d < cam + 500) g.d = cam + 4800;
-        if (g.d > cam + 5400) g.d = cam + 700;
-        g.node.style.transform = `translate3d(${n(g.x)}px,0,${n(-g.d)}px)`;
+        g.x += g.v * dt;
+        // strollers who leave the view come back in from the other side, spread out
+        if (g.x < camX - 700) { g.x = camX + viewW + 300 + g.r() * 900; g.v = -Math.abs(g.v); }
+        else if (g.x > camX + viewW + 700) { g.x = camX - 300 - g.r() * 900; g.v = Math.abs(g.v); }
+        g.node.classList.toggle('walker--left', g.v < 0);
+        g.node.style.transform = `translate3d(${n(g.x - g.w / 2)}px,${n(g.y - g.h)}px,0)`;
+        g.node.style.zIndex = String(Math.round(g.y + 3000));
       }
       progress();
       requestAnimationFrame(tick);
@@ -394,33 +365,38 @@
     /* ---------- the little map of the street ---------- */
     const bar = $('.walk-progress', root);
     const dot = $('.walk-progress-dot', root);
+    const span = Math.max(1, LAST - FIRST + 400);
+    const pos = (x) => ((x - FIRST + 200) / span) * 100;
     if (bar) {
-      bar.insertAdjacentHTML('afterbegin', chalets.map((c) => `<button type="button" class="walk-tick${c.b ? '' : ' walk-tick--open'}" style="left:${(stopFor(c) - START) / (MAXCAM - START) * 100}%" data-i="${c.i}" aria-label="${c.b ? esc(c.b.name) : 'Open Chalet'}" title="${c.b ? esc(c.b.name) : 'Open Chalet'}"></button>`).join(''));
+      bar.insertAdjacentHTML('afterbegin', chalets.map((c) => `<button type="button" class="walk-tick${c.b ? '' : ' walk-tick--open'}" style="left:${pos(c.x).toFixed(2)}%" data-i="${c.i}" aria-label="${c.b ? esc(c.b.name) : 'Open Chalet'}" title="${c.b ? esc(c.b.name) : 'Open Chalet'}"></button>`).join(''));
       bar.addEventListener('click', (e) => {
+        if (!entered) { start(); return; }
         const t = e.target.closest('.walk-tick');
-        if (t) { walkTo(stopFor(chalets[Number(t.dataset.i)])); return; }
+        if (t) { walkTo(chalets[Number(t.dataset.i)].x); return; }
         const r = bar.getBoundingClientRect();
-        walkTo(START + ((e.clientX - r.left) / r.width) * (MAXCAM - START));
+        walkTo(FIRST - 200 + ((e.clientX - r.left) / r.width) * span);
       });
     }
-    function progress() { if (dot) dot.style.left = ((cam - START) / (MAXCAM - START) * 100).toFixed(2) + '%'; }
+    function progress() { if (dot) dot.style.left = Math.min(100, Math.max(0, pos(me.x))).toFixed(2) + '%'; }
 
     // every few seconds, each window moves on to its next product
     if (!reduceMotion.matches) setInterval(() => {
       if (document.hidden) return;
-      world.querySelectorAll('.chalet-show').forEach((s) => {
-        const it = s.querySelectorAll('.cs-item');
+      world.querySelectorAll('.chalet-show').forEach((sh) => {
+        const it = sh.querySelectorAll('.cs-item');
         if (it.length < 2) return;
         const i = [...it].findIndex((x) => x.classList.contains('on'));
         it.forEach((x, k) => x.classList.toggle('on', k === (i + 1) % it.length));
       });
     }, 3600);
 
-    cull();
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(root);
+    else window.addEventListener('resize', fit);
     requestAnimationFrame(tick);
 
     return {
-      enter() { entered = true; root.classList.add('is-walking'); walkTo(stopFor(chalets[0] || { d: 900 })); root.focus({ preventScroll: true }); },
+      enter() { entered = true; root.classList.add('is-walking'); if (chalets[0]) walkTo(chalets[0].x); },
       openNear() { if (near) chooseChalet(near); },
       walkTo,
       get count() { return chalets.filter((c) => c.b).length; }

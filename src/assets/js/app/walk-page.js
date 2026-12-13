@@ -38,10 +38,11 @@ sceneButtons.forEach((b) => b.addEventListener('click', () => setScene(b.dataset
     slots,
     onOpen: (b) => openProfile(b, order),
     onOpenFree: openFreeStall,
+    onStart: () => start(),
     onNear: (n) => {
       if (!n) { card.hidden = true; return; }
       const b = n.b;
-      const arrow = n.side < 0 ? '←' : '→';
+      const arrow = '↑';
       const items = b && Array.isArray(b.showcase) ? b.showcase.slice(0, 3) : [];
       card.innerHTML = b
         ? `<span class="wc-side" aria-hidden="true">${arrow}</span>
@@ -57,12 +58,16 @@ sceneButtons.forEach((b) => b.addEventListener('click', () => setScene(b.dataset
   if (!walk) return;
   card.addEventListener('click', (e) => { if (e.target.closest('button.wc-visit')) walk.openNear(); });
 
-  // through the arch
+  // into the street: the button, or simply starting to walk
   const go = $('#walk-go');
-  go.addEventListener('click', () => {
+  let started = false;
+  function start() {
+    if (started) return;
+    started = true;
     $('#walk-arch').classList.add('leaving');
-    setTimeout(() => { $('#walk-arch').hidden = true; }, 1300);
+    setTimeout(() => { $('#walk-arch').hidden = true; }, 600);
     walk.enter();
-  });
+  }
+  go.addEventListener('click', start);
   go.focus({ preventScroll: true });
 })();
