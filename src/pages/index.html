@@ -1,78 +1,91 @@
-<!--{"path": "", "home": true, "title": "Front Street Makers · Temecula's market of local makers", "description": "Discover home bakers, makers and small local businesses in Temecula and Murrieta on an illustrated Old Town market street. Free listings for local businesses.", "nav": "", "page": "home", "street": true, "module": "market-page.js"}-->
+<!--{"path": "", "home": true, "title": "Front Street Makers · Southern California's free online marketplace of makers", "description": "A free online marketplace helping people discover independent makers and small businesses across Southern California, while helping those businesses reach new customers.", "nav": "", "page": "home", "street": true, "module": "market-page.js"}-->
 <section class="intro intro--home wrap">
-  <p class="kicker">Welcome to Front Street</p>
-  <h1>Discover local Southern California makers on Temecula’s Front Street.</h1>
+  <p class="kicker">A free online marketplace · Southern California</p>
+  <h1>Discover Southern California’s independent makers and small businesses.</h1>
   <div class="intro-text">
-    <p class="lead">A little marketplace for the people who make, bake, create and build things across Southern California. Browse their stalls, discover their products and meet the people behind them.</p>
-    <p class="intro-count"><span data-count="all"></span> local businesses have a stall on Front Street.</p>
+    <p class="lead">Welcome to Front Street Makers, a local online marketplace where you can discover unique products, explore independent shops and meet the people behind the businesses.</p>
   </div>
-  <ol class="steps" aria-label="How it works">
-    <li><b>Explore</b> Wander through our local business stalls.</li>
-    <li><b>Discover</b> Find unique products and local makers.</li>
-    <li><b>Connect</b> Get to know the people behind the businesses.</li>
-  </ol>
-  <p class="intro-paths"><a class="btn" href="#explore">Explore the market <span aria-hidden="true">↓</span></a> <a class="btn btn-ghost" href="get-listed/">Get listed</a> <span class="free-badge">100% free for local businesses</span></p>
+  <div class="audiences">
+    <div class="aud aud--visit">
+      <p class="aud-label">For visitors</p>
+      <a class="btn" href="#street-intro">Explore the market <span aria-hidden="true">→</span></a>
+      <p class="aud-note">Walk the street, step inside the Chalets, see products and prices.</p>
+    </div>
+    <div class="aud aud--biz">
+      <p class="aud-label">For local businesses</p>
+      <a class="btn btn-ghost" href="get-listed/">Get your free listing <span aria-hidden="true">→</span></a>
+      <p class="aud-note">Your own online Chalet. No fees, no commissions.</p>
+    </div>
+  </div>
+  <div class="intro-text intro-text--more">
+    <p class="intro-more">From home-based makers and bakers to creative entrepreneurs and independent shops, discover what Southern California has to offer.</p>
+    <p class="intro-count"><span data-count="all"></span> local businesses already have their own Chalet on Front Street.</p>
+  </div>
 </section>
 <p id="market-error" class="wrap form-error" role="alert" hidden></p>
+
+<section id="street-intro" class="street-intro wrap" aria-labelledby="street-title">
+  <p class="kicker">The virtual Front Street</p>
+  <h2 id="street-title">Not just a directory. Explore a virtual local market.</h2>
+  <p class="street-lead">Take a walk down Front Street. Visit individual business Chalets, discover their products and services, and connect directly with the people who make, create and sell them.</p>
+  <ol class="steps" aria-label="How to explore">
+    <li><b>Walk</b> Tap the arch, then scroll, drag or swipe along the street.</li>
+    <li><b>Step inside</b> Tap a Chalet to see its photos, products and prices.</li>
+    <li><b>Connect</b> Order from, message or follow the business directly.</li>
+  </ol>
+</section>
 
 <!--#street-->
 
 <div class="rubrics wrap">
+  <section aria-labelledby="discover-title">
+    <div class="section-head">
+      <h2 id="discover-title">Discover what’s on Front Street</h2>
+      <a class="section-link" href="marketplace/">Browse the marketplace →</a>
+    </div>
+    <p class="section-text">Products, prices and photos from the Chalets. Tap one to step inside, then contact, order from or follow the business directly. Front Street Makers never takes orders, payments or commissions.</p>
+    <ul id="product-strip" class="product-strip"></ul>
+  </section>
+
   <section aria-labelledby="today-title">
     <div class="section-head">
-      <h2 id="today-title">On Front Street now</h2>
-      <a class="section-link" href="marketplace/">All <span data-count="all"></span> businesses →</a>
+      <h2 id="today-title">On Front Street today</h2>
+      <a class="section-link" href="marketplace/">All <span data-count="all"></span> local businesses →</a>
     </div>
-    <p class="section-text">Stalls take turns on the street so every business gets its moment. Every approved business is always in the <a href="marketplace/">directory</a>.</p>
+    <p class="section-text">Chalets take turns on the street, so every business gets its moment. Every business is always in the <a href="marketplace/">marketplace</a>.</p>
     <ul id="stall-list" class="biz-grid"></ul>
   </section>
 
-  <section aria-labelledby="why-title">
-    <div class="section-head"><h2 id="why-title">Why we started</h2><a class="section-link" href="about/">Our story →</a></div>
-    <div class="why">
-      <p class="why-quote">A booth fee, the insurance, the permits, the tent and a whole Saturday: for a home baker or candle maker, a market day can cost a big part of what a good day earns.</p>
-      <p>Front Street Makers gives local makers a stall that costs nothing, so neighbors can find them every day of the week, not only when they can afford a booth. It's run independently by a Temecula home-based business owner who knows those numbers first-hand.</p>
-    </div>
-  </section>
-
-  <section aria-labelledby="how-title">
-    <div class="section-head"><h2 id="how-title">How Front Street Makers works</h2></div>
-    <div class="note-grid">
-      <article>
-        <p class="card-kicker">For neighbors</p>
-        <h3>Discover, then buy direct</h3>
-        <p>Open a stall to meet the maker, see their work and contact them through their own website, ordering page or socials. We never take orders or payments.</p>
-      </article>
-      <article>
-        <p class="card-kicker">For makers</p>
-        <h3>100% free, and fair</h3>
-        <p>Listings are completely free: no sign-up fee, subscription, commission or paid ranking. Approved businesses take turns on the street, new ones get a welcome boost, and everyone stays in the directory.</p>
-      </article>
-      <article>
-        <p class="card-kicker">Two kinds of businesses</p>
-        <h3>Home-based and micro</h3>
-        <p>Home bakeries, Cottage Food, handmade goods and home services, plus independent artisans, studios, pop-ups and owner-operated services without a storefront.</p>
-      </article>
-      <article>
-        <p class="card-kicker">Starting out?</p>
-        <h3>Help with the paperwork</h3>
-        <p>The <a href="startup-corner/">Startup Corner</a> explains licenses, home-based business rules and California Cottage Food, with links to the official offices.</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="cta-band" aria-labelledby="cta-title">
+  <section id="for-makers" class="cta-band cta-band--makers" aria-labelledby="cta-title">
     <div>
-      <p class="kicker">Get listed · 100% free</p>
-      <h2 id="cta-title">Have a small business in Southern California? Your own little stall on Front Street is waiting.</h2>
+      <p class="kicker">For makers and small businesses</p>
+      <h2 id="cta-title">Your own little corner on Front Street.</h2>
+      <p>Get your own personalized online Chalet to showcase your business, products, services, photos, prices and social media links. Reach people looking to discover and support independent local businesses.</p>
       <ul class="cta-points">
-        <li>Free online listing</li>
-        <li>Showcase your products</li>
-        <li>Meet new local customers</li>
-        <li>No listing fees</li>
+        <li>100% free listing</li>
+        <li>No monthly fees</li>
+        <li>No commissions</li>
+        <li>No commitments</li>
+        <li>Up to four product photos with prices, featured on the marketplace and inside your Chalet</li>
       </ul>
     </div>
-    <a class="btn" href="get-listed/">Get your business listed</a>
+    <a class="btn" href="get-listed/">Join Front Street for free <span aria-hidden="true">→</span></a>
+  </section>
+
+  <section aria-labelledby="community-title">
+    <div class="section-head"><h2 id="community-title">Community</h2><a class="section-link" href="community/">Local help and ideas →</a></div>
+    <div class="why">
+      <p class="why-quote">A booth fee, the insurance, the permits, the tent and a whole Saturday: for a home baker or candle maker, a market day can cost a big part of what a good day earns.</p>
+      <div>
+        <p>Front Street Makers gives local businesses a Chalet that costs nothing, so people can discover them every day of the week, not only when they can afford a booth. It’s run independently by a Temecula home-based business owner who knows those numbers first-hand.</p>
+        <p class="why-link"><a class="section-link" href="about/">Why we started →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="startup-title">
+    <div class="section-head"><h2 id="startup-title">Startup Corner</h2><a class="section-link" href="startup-corner/">Read the guide →</a></div>
+    <p class="section-text">Starting a small business? Our plain-language guide explains licenses, home-based business rules, California Cottage Food and seller’s permits, with links to the official offices.</p>
   </section>
 </div>
 
@@ -87,7 +100,7 @@
       "name": "Front Street Makers",
       "alternateName": "Front Street Makers Temecula",
       "url": "https://frontstreetmakers.com/",
-      "description": "A free illustrated online marketplace of home-based businesses and independent makers, on an illustrated Front Street in Temecula, for small businesses from across Southern California.",
+      "description": "A free online marketplace helping people discover independent makers and small businesses across Southern California, while helping those businesses reach new customers.",
       "inLanguage": "en-US",
       "potentialAction": { "@type": "SearchAction", "target": "https://frontstreetmakers.com/marketplace/?q={search_term_string}", "query-input": "required name=search_term_string" }
     },
@@ -98,10 +111,7 @@
       "url": "https://frontstreetmakers.com/",
       "email": "hello@frontstreetmakers.com",
       "slogan": "Small businesses. Big dreams. Local roots.",
-      "areaServed": [
-        { "@type": "City", "name": "Temecula", "containedInPlace": { "@type": "State", "name": "California" } },
-        { "@type": "City", "name": "Murrieta", "containedInPlace": { "@type": "State", "name": "California" } }
-      ]
+      "areaServed": { "@type": "AdministrativeArea", "name": "Southern California", "containedInPlace": { "@type": "State", "name": "California" } }
     }
   ]
 }

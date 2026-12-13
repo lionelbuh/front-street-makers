@@ -14,7 +14,7 @@ const home = root() || '/';
 
 (async () => {
   if (!slug) {
-    holder.innerHTML = `<h1>Choose a business</h1><p>Browse the <a href="${home}marketplace/">marketplace directory</a> to find local makers.</p>`;
+    holder.innerHTML = `<h1>Choose a business</h1><p>Browse the <a href="${home}marketplace/">marketplace</a> to discover local makers.</p>`;
     return;
   }
   try {
@@ -31,6 +31,6 @@ const home = root() || '/';
       `<p class="back-links"><a class="section-link" href="${home}marketplace/">← More local makers in the marketplace</a></p>`;
   } catch (err) {
     if (prebuilt) return; // keep the pre-built page if the live data can't be reached
-    holder.innerHTML = `<h1>This business is not listed</h1><p>${esc(err.message)} It may have been renamed or removed. Browse the <a href="${home}marketplace/">marketplace directory</a>.</p>`;
+    holder.innerHTML = `<h1>This business is not listed</h1><p>${esc(err.message)} It may have been renamed or removed. Browse the <a href="${home}marketplace/">marketplace</a>.</p>`;
   }
 })();

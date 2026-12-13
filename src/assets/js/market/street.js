@@ -52,12 +52,12 @@
         // products on show stand in the window, above the counter
         if (items.length) btn.appendChild(windowShow(b, items));
         const shown = items.length ? ` Products on show: ${items.map((p) => p.name + (p.price ? ', ' + p.price : '')).join('; ')}.` : '';
-        btn.setAttribute('aria-label', `${b.name}, ${CATEGORY_SHORT[b.category] || ''}, ${b.type}.${shown}${b.isDemo ? ' Demo listing.' : ''} Open profile.`);
+        btn.setAttribute('aria-label', `${b.name}, ${CATEGORY_SHORT[b.category] || ''}, ${b.type}.${shown}${b.isDemo ? ' Demo listing.' : ''} Step inside the Chalet.`);
         btn.dataset.id = b.id;
         btn.addEventListener('click', () => onOpen(b));
       } else {
         btn.innerHTML = TH.renderEmptyChalet();
-        btn.setAttribute('aria-label', 'Open chalet. Listings are free. Learn how to get listed.');
+        btn.setAttribute('aria-label', 'Open Chalet. Joining is free. Learn how to join.');
         btn.addEventListener('click', () => onOpenFree());
       }
       placed.push({ slot, b, el: btn, index: i });
@@ -121,7 +121,7 @@
           const d = Math.abs(centerOf(p.slot) - c);
           if (d < bd) { bd = d; best = p; }
         });
-        if (nowName && !document.body.classList.contains('at-arch')) nowName.textContent = best && best.b ? best.b.name : 'An open chalet';
+        if (nowName && !document.body.classList.contains('at-arch')) nowName.textContent = best && best.b ? best.b.name : 'An open Chalet';
         ticking = false;
       });
     }

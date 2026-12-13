@@ -73,7 +73,7 @@ export function profileHtml(b, { titleTag = 'h2', titleId = 'profile-title', wit
     </dl>
     ${linkHtml ? `<div class="links">${linkHtml}</div>` : ''}
     <p class="profile-note">Contact the business directly to order or book. Front Street Makers never takes orders or payments, and home addresses are never published.</p>
-    ${withPageLink && !b.isDemo ? `<p class="share-row"><button type="button" class="link-pill share-chalet" data-url="${esc(chaletUrl(b))}" data-name="${esc(b.name)}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share this chalet</button> <span class="share-status" role="status"></span></p>` : ''}`;
+    ${withPageLink && !b.isDemo ? `<p class="share-row"><button type="button" class="link-pill share-chalet" data-url="${esc(chaletUrl(b))}" data-name="${esc(b.name)}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share this Chalet</button> <span class="share-status" role="status"></span></p>` : ''}`;
 }
 
 function showcaseHtml(b) {
@@ -294,15 +294,15 @@ export function openFreeStall() {
   dialogIndex = -1;
   $('#profile-body').innerHTML = `
     <div class="profile-head">
-      <span class="chip chip--open">Open stall</span>
-      <h2 id="profile-title">This stall is waiting for a local business</h2>
+      <span class="chip chip--open">Open Chalet</span>
+      <h2 id="profile-title">This Chalet is waiting for a local business</h2>
     </div>
     <p class="profile-summary"><span class="free-badge">100% free</span> Listings on Front Street Makers cost nothing: no sign-up fee, subscription, commission or paid ranking.</p>
     <ul class="cats">
       <li><span class="chip chip--home">${CATEGORIES.home.label}</span> ${esc(CATEGORIES.home.blurb)}</li>
       <li><span class="chip chip--micro">${CATEGORIES.micro.label}</span> ${esc(CATEGORIES.micro.blurb)}</li>
     </ul>
-    <p><a class="btn" href="${root()}get-listed/">Apply for a free listing</a></p>`;
+    <p><a class="btn" href="${root()}get-listed/">Join Front Street for free</a></p>`;
   $('#profile-nav').hidden = true;
   if (!dlg.open) dlg.showModal();
 }
@@ -311,6 +311,7 @@ export function openFreeStall() {
 export function cardHtml(b, { featured = false } = {}) {
   const cat = CATEGORIES[b.category] || { short: '' };
   const thumb = b.photos && b.photos[0] ? `<img class="biz-thumb" src="${safeHref(b.photos[0].url)}" alt="" loading="lazy" decoding="async">` : '';
+  const products = Array.isArray(b.showcase) ? Math.min(b.showcase.length, 4) : 0;
   return `<article class="biz-card${thumb ? ' biz-card--photo' : ''}">
     ${thumb}
     <div class="biz-body">
@@ -318,7 +319,9 @@ export function cardHtml(b, { featured = false } = {}) {
       <h3 class="biz-name"><button type="button" class="biz-open" data-id="${esc(b.id)}">${esc(b.name)}</button></h3>
       <p class="biz-type">${esc(b.type)}</p>
       <p class="biz-summary">${esc(b.summary)}</p>
+      ${products ? `<p class="biz-products">${products} product${products > 1 ? 's' : ''} with prices</p>` : ''}
       <p class="biz-badges">${featured ? '<span class="badge-street">On the street today</span>' : ''}${isNew(b) ? '<span class="badge-new">New</span>' : ''}${b.isDemo ? '<span class="badge-demo">Demo</span>' : ''}</p>
+      <button type="button" class="biz-open section-link biz-enter" data-id="${esc(b.id)}" aria-label="Step inside the Chalet of ${esc(b.name)}">Step inside the Chalet →</button>
     </div>
   </article>`;
 }

@@ -856,7 +856,7 @@
     s += `<text x="120" y="184" text-anchor="middle" class="stall-name" font-size="19">Your shop here</text>`;
     s += `<text x="120" y="210" text-anchor="middle" class="stall-small" font-size="9" fill="#6b4a32" letter-spacing="1.2">THIS CHALET IS OPEN</text>`;
     s += rect(28, 236, 184, 10, 'fill="#b38a60" opacity=".8"') + rect(32, 246, 176, 44, 'fill="#7a5638" opacity=".75"');
-    s += `<text x="120" y="274" text-anchor="middle" class="stall-small" font-size="14" fill="#f4ecd2" letter-spacing="1.6">FREE STALL</text>`;
+    s += `<text x="120" y="274" text-anchor="middle" class="stall-small" font-size="14" fill="#f4ecd2" letter-spacing="1.6">JOIN FOR FREE</text>`;
     return s + '</svg>';
   };
 

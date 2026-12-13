@@ -137,8 +137,8 @@ function showDone(out, name) {
     ${out.needsGuidance
       ? `<p class="lead">You told us your licensing is not settled yet. That is common for new businesses. We will contact you to go through it together, and your listing will be published once the requirements are clear.</p>
          <p>Start with the <a href="${root()}startup-corner/">Startup Corner</a>: it explains city business licenses, home-based business rules and California Cottage Food, with links to the official offices.</p>`
-      : `<p class="lead">We review every application by hand. You will hear from us by email, usually within a few days. Approved businesses appear in the directory and take turns on the illustrated street.</p>`}
-    ${DEMO_MODE ? `<p class="demo-note">Demo mode: your application was saved in this browser only. Open the <a href="${root()}admin/">admin dashboard</a> (password: demo) to review and approve it, then visit the marketplace to see your stall.</p>` : ''}
+      : `<p class="lead">We review every application by hand. You will hear from us by email, usually within a few days. Approved businesses get their own Chalet in the online marketplace and take turns on the illustrated street.</p>`}
+    ${DEMO_MODE ? `<p class="demo-note">Demo mode: your application was saved in this browser only. Open the <a href="${root()}admin/">admin dashboard</a> (password: demo) to review and approve it, then visit the marketplace to see your Chalet.</p>` : ''}
     <p><a class="btn btn-ghost" href="${root()}marketplace/">Back to the marketplace</a></p>`;
   done.focus();
   window.scrollTo({ top: done.getBoundingClientRect().top + window.scrollY - 20 });

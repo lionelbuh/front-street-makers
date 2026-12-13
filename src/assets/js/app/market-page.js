@@ -40,7 +40,7 @@ async function start() {
   $$('[data-count="featured"]').forEach((n) => (n.textContent = String(featured.length)));
   $$('[data-count="all"]').forEach((n) => (n.textContent = String(all.length)));
 
-  if (page === 'home') renderToday(featured);
+  if (page === 'home') { renderProducts(all, featured); renderToday(featured); }
   if (page === 'marketplace') renderDirectory(all, featuredIds);
   if (page === 'chalet') openThisChalet(all, featured);
 }
@@ -60,12 +60,40 @@ async function openThisChalet(all, featured) {
   openProfile(b, featured.includes(b) ? featured : [b]);
 }
 
-/* ---------------- home: today's stalls ---------------- */
+/* ---------------- home: products and photos from the Chalets ----------------
+   Products with prices first (a fresh pick on each visit), then one photo from
+   other businesses, so the strip stays full as the market grows. */
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function renderProducts(all, featured) {
+  const strip = $('#product-strip');
+  if (!strip) return;
+  const MAX = 8;
+  const products = shuffle(all.flatMap((b) => (Array.isArray(b.showcase) ? b.showcase : [])
+    .filter((p) => p.url).map((p) => ({ b, img: p.thumb || p.url, name: p.name, price: p.price }))));
+  const shown = products.slice(0, MAX);
+  const withProducts = new Set(shown.map((x) => x.b.id));
+  const photos = shuffle(all.filter((b) => !withProducts.has(b.id) && b.photos && b.photos[0]))
+    .map((b) => ({ b, img: b.photos[0].url, name: b.type ? String(b.type).split(' · ')[0] : b.name }));
+  shown.push(...photos.slice(0, MAX - shown.length));
+  strip.innerHTML = shown.map((x) => `<li><button type="button" class="product-card" data-id="${esc(x.b.id)}">
+      <span class="pc-img"><img src="${esc(x.img)}" alt="" loading="lazy" decoding="async">${x.price ? `<span class="pc-price">${esc(x.price)}</span>` : ''}</span>
+      <span class="pc-name">${esc(x.name)}</span>
+      <span class="pc-from">from <b>${esc(x.b.name)}</b> · ${esc(x.b.city)}</span>
+    </button></li>`).join('');
+  strip.addEventListener('click', (e) => {
+    const btn = e.target.closest('.product-card');
+    if (!btn) return;
+    const b = all.find((x) => x.id === btn.dataset.id);
+    if (b) openProfile(b, featured.includes(b) ? featured : [b]);
+  });
+}
+
+/* ---------------- home: today's Chalets ---------------- */
 function renderToday(featured) {
   const list = $('#stall-list');
   if (!list) return;
   if (!featured.length) {
-    list.innerHTML = `<li class="empty-state">The first stalls are being set up. <a href="${root()}get-listed/">Apply for a free listing</a>.</li>`;
+    list.innerHTML = `<li class="empty-state">The first Chalets are being set up. <a href="${root()}get-listed/">Join Front Street for free</a>.</li>`;
     return;
   }
   // a fresh order on every visit, so nobody is always first in the list
