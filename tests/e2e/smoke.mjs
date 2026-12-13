@@ -202,16 +202,12 @@ await check('showcase: products added in the admin appear beside the chalet and 
   await page.context().close();
 });
 
-await check('community: a story goes to review, then can be published', async () => {
+await check('community: local help and ideas, no story section', async () => {
   const page = await newPage();
   await page.goto(`${base}/community/`);
-  await page.fill('#s-author', 'Robin');
-  await page.fill('#s-contact', '@robinsjams');
-  await page.fill('#s-title', 'From farmers market to regulars');
-  await page.fill('#s-body', 'I started with a folding table and twelve jars of jam. '.repeat(3));
-  await page.waitForTimeout(3100);
-  await page.click('#story-form button[type="submit"]');
-  await page.waitForFunction(() => /Thank you/.test(document.querySelector('#story-status').textContent));
+  await page.waitForSelector('#init-title');
+  assert.equal(await page.locator('#stories, #story-form').count(), 0);
+  assert.deepEqual(page.errors, []);
   await page.context().close();
 });
 
