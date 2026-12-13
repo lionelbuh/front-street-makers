@@ -776,6 +776,7 @@
   // and on the right for the hanging sign (Safari clips anything outside the box).
   const CHALET_BOX = '-50 0 340 300';
   TH.CHALET = { width: 240, left: 50, box: 340 };
+  TH.chaletFacesLeft = (b) => Boolean(b) && facesLeft(b);
   TH.renderChalet = function (b) {
     const st = b, c = b.colors || ['#C8902E', '#F2E6CC', '#7C4A2A'];
     const canopy = b.roof === 'awning';

@@ -61,6 +61,8 @@
       const c = { b, i, x: i * SP, y: STAGGER[i % 3] };
       chalets.push(c);
       items.push({ x0: c.x - 260, x1: c.x + 260, make: () => makeChalet(c) });
+      items.push({ x0: c.x - 200, x1: c.x - 60, make: () => makeCrate(c.x - 128, c.y + 112, b, i) });
+      if (b) items.push({ x0: c.x + 60, x1: c.x + 200, make: () => makeCrate(c.x + 122, c.y + 100, b, i + 3) });
     });
     // lamps between the Chalets (a pepper tree now and then), string lights from lamp to lamp
     for (let i = -1; i < count; i++) {
@@ -89,7 +91,8 @@
     /* ---------- pieces ---------- */
     function makeChalet(c) {
       const k = CW / TH.CHALET.width, BW = TH.CHALET.box * k, BL = TH.CHALET.left * k;
-      const node = el('button', 'walk-chalet' + (c.b ? '' : ' walk-chalet--open'), {}, c.b ? TH.renderChalet(c.b) : TH.renderEmptyChalet());
+      const art = (c.b ? TH.renderChalet(c.b) : TH.renderEmptyChalet()).replace(/^(<svg[^>]*>)/, `$1${roofTop(c.b)}`);
+      const node = el('button', 'walk-chalet' + (c.b ? '' : ' walk-chalet--open'), {}, art);
       at(node, c.x - CW / 2 - BL, c.y - CH, BW, CH, c.y);
       node.type = 'button';
       node.tabIndex = -1;
@@ -100,6 +103,63 @@
       c.node = node;
       if (c === near) node.classList.add('is-near');
       return node;
+    }
+    /* The Chalet seen from a little above: its roof and side wall run on back,
+       in the direction the drawing already uses for its side (drawn behind the
+       front, in the Chalet's own drawing coordinates). */
+    const poly = (pts, attrs) => `<polygon points="${pts.map(([x, y]) => n(x) + ',' + n(y)).join(' ')}" ${attrs}/>`;
+    const along = (A, B, d, t) => [[A[0] + d[0] * t, A[1] + d[1] * t], [B[0] + d[0] * t, B[1] + d[1] * t]];
+    function roofTop(b) {
+      const canopy = b && b.roof === 'awning';
+      const c = (b && b.colors) || ['#C8902E', '#F2E6CC', '#7C4A2A'];
+      const DEPTH = 3; // three times the depth the front drawing suggests
+      const wd = [32 * DEPTH, -11 * DEPTH];
+      const d = canopy ? [30 * DEPTH, -10 * DEPTH] : [34 * DEPTH, -13 * DEPTH];
+      const P = canopy ? [120, 34] : [120, 18], Lf = canopy ? [-2, 122] : [0, 121], Rt = canopy ? [242, 122] : [240, 121];
+      let s = '';
+      // the side wall of logs
+      const w0 = [218, 112], w1 = [218, 290];
+      s += poly([w0, [w0[0] + wd[0], w0[1] + wd[1]], [w1[0] + wd[0], w1[1] + wd[1]], w1], 'fill="#4f3420"');
+      for (let y = 124; y < 290; y += 12) s += `<path d="M218,${y} l${n(wd[0])},${n(wd[1])}" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/>`;
+      // the two slopes of the roof, then the ridge
+      const slope = (A, B, dark) => {
+        let r = poly([A, B, [B[0] + d[0], B[1] + d[1]], [A[0] + d[0], A[1] + d[1]]], `fill="${canopy ? c[0] : dark ? '#4e3222' : '#74503a'}"`);
+        const N = canopy ? 8 : 9;
+        for (let k = 0; k < N; k++) {
+          const [a0, b0] = along(A, B, d, k / N), [a1, b1] = along(A, B, d, (k + 1) / N);
+          if (canopy) { if (k % 2) r += poly([a0, b0, b1, a1], `fill="${c[1]}"`); }
+          else r += `<path d="M${n(a0[0])},${n(a0[1])} L${n(b0[0])},${n(b0[1])}" stroke="rgba(30,15,5,.35)" stroke-width="1.4"/>`;
+        }
+        if (dark) r += poly([A, B, [B[0] + d[0], B[1] + d[1]], [A[0] + d[0], A[1] + d[1]]], 'fill="#000" opacity=".16"');
+        return r;
+      };
+      s += slope(P, Rt, true) + slope(Lf, P, false);
+      s += `<path d="M${P[0]},${P[1]} l${n(d[0])},${n(d[1])}" stroke="#2e1c10" stroke-width="3" stroke-linecap="round"/>`;
+      s += `<path d="M${Lf[0]},${Lf[1]} l${n(d[0])},${n(d[1])} L${n(P[0] + d[0])},${n(P[1] + d[1])} L${n(Rt[0] + d[0])},${n(Rt[1] + d[1])}" stroke="#2e1c10" stroke-width="1.5" fill="none"/>`;
+      const flip = TH.chaletFacesLeft && TH.chaletFacesLeft(b) ? ' transform="matrix(-1 0 0 1 240 0)"' : '';
+      return `<g${flip}${b ? '' : ' opacity=".7"'}>${s}</g>`;
+    }
+    /* A wooden crate on the paving, with jars and parcels in the shop's colours */
+    function makeCrate(x, y, b, seed) {
+      const c = (b && b.colors) || ['#C8902E', '#F2E6CC', '#7C4A2A'];
+      const cols = [c[0], c[2], '#d9b98a', c[0], '#efe3c8'];
+      let goods = '';
+      if (b) for (let i = 0; i < 5; i++) {
+        const gx = 12 + i * 15 + ((seed + i) % 3), gy = 30 - ((seed * 7 + i * 5) % 6);
+        goods += (i + seed) % 2
+          ? `<rect x="${gx - 6}" y="${gy - 14}" width="13" height="16" rx="2.5" fill="${cols[i]}" stroke="rgba(0,0,0,.25)"/><rect x="${gx - 6}" y="${gy - 17}" width="13" height="4" rx="1" fill="#6b4a32"/>`
+          : `<rect x="${gx - 7}" y="${gy - 11}" width="15" height="12" rx="1.5" fill="${cols[i]}" stroke="rgba(0,0,0,.25)"/><path d="M${gx - 7},${gy - 6} h15" stroke="#8a6644" stroke-width="1.4"/>`;
+      }
+      const art = ell(52, 82, 52, 6, 'fill="rgba(30,20,10,.25)"') +
+        poly([[0, 32], [80, 32], [100, 22], [20, 22]], 'fill="#3e2a1c"') + goods +
+        poly([[80, 32], [100, 22], [100, 72], [80, 82]], 'fill="#8a5c34"') +
+        rect(0, 32, 80, 50, 'fill="#b9854f"') +
+        [44, 58, 70].map((yy) => `<path d="M0,${yy} h80" stroke="rgba(60,35,18,.45)" stroke-width="1.5"/>`).join('') +
+        rect(0, 32, 80, 50, 'fill="none" stroke="#6b4428" stroke-width="2.5"') + rect(0, 32, 7, 50, 'fill="#9c6b3f"') + rect(73, 32, 7, 50, 'fill="#9c6b3f"');
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 55, y - 92, 110, 92, y);
+      g.innerHTML = `<div class="walk-art walk-crate">${svg('-4 0 108 92', art)}</div>`;
+      return g;
     }
     function makeLamp(x, y) {
       K.resetLights();
@@ -200,6 +260,9 @@
       s = Math.min(1, W / 900, (H - reserve - 10) / (LANE + 25 - TOPY));
       viewW = W / s;
       camY = TOPY - 10 / s;
+      zoom = 1; tx = 0; ty = 0;
+      if (zoomBtn) zoomBtn.hidden = true;
+      root.classList.remove('is-zoomed');
       place(true);
     }
 
@@ -263,14 +326,74 @@
     document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => { keys.clear(); hold = 0; });
 
-    let drag = null;
+    /* Zoom, like on a photo: pinch on a phone, Ctrl + scroll (or a trackpad pinch)
+       on a computer. The street keeps following the visitor underneath; zoomed
+       in, one finger moves around the picture instead of walking. */
+    const ZMAX = 3.5;
+    let zoom = 1, tx = 0, ty = 0, sharpT = 0;
+    const zoomBtn = $('.walk-zoom-out', root);
+    function clampPan() {
+      const W = root.clientWidth, H = root.clientHeight;
+      tx = Math.min(0, Math.max(W - W * zoom, tx));
+      ty = Math.min(0, Math.max(H - H * zoom, ty));
+    }
+    function zoomAt(cx, cy, z) {
+      const qx = (cx - tx) / zoom, qy = (cy - ty) / zoom;
+      zoom = Math.min(ZMAX, Math.max(1, z));
+      tx = cx - qx * zoom; ty = cy - qy * zoom;
+      if (zoom < 1.02) { zoom = 1; tx = 0; ty = 0; }
+      clampPan();
+      if (zoomBtn) zoomBtn.hidden = zoom === 1;
+      root.classList.toggle('is-zoomed', zoom > 1);
+      place(false, true);
+      // once the fingers rest, draw the picture again at the new size, sharp
+      clearTimeout(sharpT);
+      sharpT = setTimeout(() => { world.style.willChange = 'auto'; requestAnimationFrame(() => { world.style.willChange = ''; }); }, 180);
+    }
+    if (zoomBtn) zoomBtn.addEventListener('click', () => zoomAt(0, 0, 1));
+    root.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, zoom * Math.exp(-e.deltaY * 0.01));
+    }, { passive: false });
+
+    const fingers = new Map();
+    let drag = null, pan = null, pinch = null;
+    const mid = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
     root.addEventListener('pointerdown', (e) => {
       if (e.button > 0 || e.target.closest('.walk-ui')) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) {
+        // a second finger: pinch, and forget the swipe
+        drag = null; pan = null;
+        const m = mid();
+        pinch = { d: m.d, z: zoom, x: m.x, y: m.y };
+        return;
+      }
+      if (fingers.size > 2 || pinch) return;
+      if (zoom > 1) { pan = { x: e.clientX, y: e.clientY, tx, ty, id: e.pointerId, moved: false }; return; }
       const from = me.target == null ? me.x : me.target;
       const at0 = chalets.reduce((a, c) => (Math.abs(c.x - from) < Math.abs(a.x - from) ? c : a), chalets[0]);
       drag = { x: e.clientX, lastX: e.clientX, me: me.x, from: at0 ? at0.i : 0, id: e.pointerId, moved: false };
     });
     root.addEventListener('pointermove', (e) => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch) {
+        if (fingers.size < 2) return;
+        const m = mid();
+        // keep the spot between the fingers under the fingers, and follow them
+        tx += m.x - pinch.x; ty += m.y - pinch.y; pinch.x = m.x; pinch.y = m.y;
+        zoomAt(m.x, m.y, pinch.z * (m.d / pinch.d));
+        root.dataset.justDragged = '1';
+        return;
+      }
+      if (pan && e.pointerId === pan.id) {
+        const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+        if (!pan.moved && Math.hypot(dx, dy) < 8) return;
+        pan.moved = true;
+        tx = pan.tx + dx; ty = pan.ty + dy; clampPan(); place(false, true);
+        return;
+      }
       if (!drag || e.pointerId !== drag.id || !entered) return;
       const dx = e.clientX - drag.x;
       drag.lastX = e.clientX;
@@ -279,11 +402,14 @@
       // the street follows the finger: swiping left walks to the right
       me.target = Math.min(LAST + 300, Math.max(-560, drag.me - dx / s));
     });
+    const quietClick = () => { root.dataset.justDragged = '1'; setTimeout(() => delete root.dataset.justDragged, 80); };
     const endDrag = (e) => {
-      if (!drag || (e && e.pointerId !== drag.id)) return;
+      fingers.delete(e.pointerId);
+      if (pinch) { if (fingers.size === 0) { pinch = null; quietClick(); } return; }
+      if (pan) { if (e.pointerId === pan.id) { if (pan.moved) quietClick(); pan = null; } return; }
+      if (!drag || e.pointerId !== drag.id) return;
       if (drag.moved) {
-        root.dataset.justDragged = '1';
-        setTimeout(() => delete root.dataset.justDragged, 60);
+        quietClick();
         // a swipe always ends in front of the next Chalet (a long one can go further)
         const dx = (drag.lastX - drag.x) / s;
         const steps = Math.max(1, Math.round(Math.abs(dx) / SP));
@@ -298,7 +424,7 @@
       if (root.dataset.justDragged) { e.stopPropagation(); return; }
       if (e.target.closest('.walk-ui, .walk-chalet') || !entered) return;
       // a tap on the street: walk there
-      walkTo(camX + e.clientX / s);
+      walkTo(camX + (e.clientX - tx) / zoom / s);
     }, true);
     const holdBtn = (btn, dir) => {
       if (!btn) return;
@@ -321,11 +447,12 @@
 
     /* ---------- the loop ---------- */
     let lastT = performance.now(), frame = 0, wasKey = false;
-    function place(force) {
+    function place(force, still) {
       const want = Math.min(X1 - viewW, Math.max(X0, me.x - viewW * 0.45));
-      camX = force ? want : camX + (want - camX) * 0.12;
+      if (!still) camX = force ? want : camX + (want - camX) * 0.12;
       if (Math.abs(want - camX) < 0.5) camX = want;
-      world.style.transform = `translate3d(${n(-camX * s)}px,${n(-camY * s)}px,0) scale(${n(s * 1000) / 1000})`;
+      const k = s * zoom;
+      world.style.transform = `translate3d(${n(tx - camX * k)}px,${n(ty - camY * k)}px,0) scale(${n(k * 10000) / 10000})`;
       if (force) cull();
     }
     function tick(now) {

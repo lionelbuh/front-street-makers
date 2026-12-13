@@ -1185,6 +1185,12 @@ body[data-page="walk"] { overflow: hidden; }
 .walk-top > * { pointer-events: auto; }
 .walk-exit { background: rgba(28, 27, 25, .82); color: #fff; text-decoration: none; font-size: .8rem; font-weight: 600; padding: 9px 14px; border-radius: 20px; }
 .walk-exit:hover { background: var(--accent); }
+.walk-zoom-out { margin-left: auto; border: 0; background: rgba(28, 27, 25, .82); color: #fff; font-size: .76rem; font-weight: 700; letter-spacing: .04em; padding: 9px 14px; border-radius: 20px; cursor: pointer; }
+.walk-zoom-out:hover { background: var(--accent); }
+.walk-exit, .walk-zoom-out, .walk-scene button { white-space: nowrap; }
+@media (max-width: 520px) { .wx-long { display: none; } }
+.walk-tip { margin: -6px 0 12px; font-size: .8rem; color: var(--muted); }
+@media (hover: hover) { .walk-tip { display: none; } }
 .walk-scene { display: flex; background: rgba(28, 27, 25, .82); border-radius: 20px; padding: 3px; }
 .walk-scene button { border: 0; background: none; color: #fff; font-size: .76rem; font-weight: 700; letter-spacing: .06em; padding: 6px 12px; border-radius: 16px; cursor: pointer; }
 .walk-scene button[aria-pressed="true"] { background: #fbf8f2; color: var(--ink); }

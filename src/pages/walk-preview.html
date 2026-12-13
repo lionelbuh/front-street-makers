@@ -6,12 +6,14 @@
     <div class="walk-intro walk-ui">
       <p class="walk-kicker">Front Street Makers</p>
       <p class="walk-intro-text">Take a stroll down Front Street. Explore the Chalets, discover local businesses and meet the people behind them.</p>
+      <p class="walk-tip">Tip: pinch the screen to zoom in on a detail.</p>
       <button type="button" class="btn walk-go" id="walk-go">Walk down Front Street <span aria-hidden="true">→</span></button>
     </div>
   </div>
 
   <div class="walk-top walk-ui">
-    <a class="walk-exit" href="../marketplace/"><span aria-hidden="true">←</span> Back to the Marketplace</a>
+    <a class="walk-exit" href="../marketplace/"><span aria-hidden="true">←</span> <span class="wx-long">Back to the </span>Marketplace</a>
+    <button type="button" class="walk-zoom-out" hidden>Zoom out</button>
     <div class="walk-scene" role="group" aria-label="Time of day">
       <button type="button" data-scene="day" aria-pressed="true">Day</button>
       <button type="button" data-scene="evening" aria-pressed="false">Evening</button>
@@ -25,7 +27,7 @@
       <div class="walk-progress" aria-label="Chalets along the street"><span class="walk-progress-dot" aria-hidden="true"></span></div>
       <button type="button" class="walk-fwd" aria-label="Walk right">▶</button>
     </div>
-    <p id="walk-help" class="walk-help">Walk with ← → (or A D). ↑ or Enter visits the Chalet in front of you. You can also click a Chalet.</p>
+    <p id="walk-help" class="walk-help">Walk with ← → (or A D). ↑ or Enter visits the Chalet in front of you. You can also click a Chalet. Ctrl + scroll zooms in.</p>
   </div>
 </section>
 <!--#dialog-->
