@@ -176,6 +176,28 @@ button { font: inherit; color: inherit; }
 .lead { margin: 0; font-family: var(--serif); font-size: 1.12rem; line-height: 1.6; color: #34312c; max-width: 60ch; }
 .lead::first-letter { float: left; padding: 4px 8px 0 0; font-size: 3.2em; font-weight: 600; line-height: .85; color: var(--accent); }
 
+/* home welcome: text on the right, the three steps and the two paths under it */
+.intro--home { grid-template-areas: 'k k' 'h t' 's p'; align-items: start; row-gap: 10px; }
+.intro--home .kicker { grid-area: k; }
+.intro--home h1 { grid-area: h; max-width: 16ch; font-size: clamp(1.9rem, 3.2vw, 2.7rem); }
+.intro--home .intro-text { grid-area: t; }
+.intro-count { margin: 8px 0 0; font: 600 .95rem/1.4 var(--serif); color: var(--muted); }
+.intro-count:has([data-count]:empty) { visibility: hidden; }
+.steps { grid-area: s; list-style: none; margin: 6px 0 0; padding: 12px 0 0; border-top: 1px solid var(--ink); display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: step; }
+.steps li { counter-increment: step; font: .9rem/1.4 var(--serif); color: #34312c; }
+.steps b { display: block; font: 700 .72rem/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.steps b::before { content: counter(step) ". "; }
+.intro-paths { grid-area: p; margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.intro-paths .btn { text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; }
+.cta-points { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; color: #d8d2c6; font-size: .92rem; }
+.cta-points li::before { content: "✓ "; color: #f0a39b; font-weight: 700; }
+.cta-band .btn { text-transform: uppercase; letter-spacing: .08em; }
+@media (max-width: 640px) {
+  .intro--home { grid-template-areas: 'k' 'h' 't' 'p' 's'; }
+  .steps { gap: 10px; }
+  .steps li { font-size: .8rem; }
+}
+
 /* ---------- the street ---------- */
 .market { position: relative; }
 .street {

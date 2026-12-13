@@ -1406,7 +1406,7 @@
     s += rect(ex, 440, 8, 266, `fill="${WOOD_DK}"`);
     s += rect(ex - 140, 460, 290, 76, `rx="4" fill="${WOOD_LT}"`);
     s += rect(ex - 134, 466, 278, 64, `rx="3" fill="#efe3c8"`);
-    s += `<text x="${ex + 5}" y="493" text-anchor="middle" class="sign-paint" font-size="17" fill="#3b2f25">End of today's market</text>`;
+    s += `<text x="${ex + 5}" y="493" text-anchor="middle" class="sign-paint" font-size="17" fill="#3b2f25">End of Front Street</text>`;
     s += `<text x="${ex + 5}" y="516" text-anchor="middle" class="sign-small" font-size="10" fill="#6b4a32" letter-spacing="1.6">EVERY BUSINESS IS IN THE DIRECTORY</text>`;
 
     s += '</svg>';
