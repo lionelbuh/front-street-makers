@@ -179,7 +179,7 @@ button { font: inherit; color: inherit; }
 /* home welcome: text on the right, the three steps and the two paths under it */
 .intro--home { grid-template-areas: 'k k' 'h t' 's p'; align-items: start; row-gap: 10px; }
 .intro--home .kicker { grid-area: k; }
-.intro--home h1 { grid-area: h; max-width: 16ch; font-size: clamp(1.9rem, 3.2vw, 2.7rem); }
+.intro--home h1 { grid-area: h; max-width: 18ch; font-size: clamp(1.9rem, 3.2vw, 2.7rem); }
 .intro--home .intro-text { grid-area: t; }
 .intro-count { margin: 8px 0 0; font: 600 .95rem/1.4 var(--serif); color: var(--muted); }
 .intro-count:has([data-count]:empty) { visibility: hidden; }
