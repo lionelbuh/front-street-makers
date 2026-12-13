@@ -1,4 +1,4 @@
-/* Admin dashboard: review applications, edit profiles, publish, tune the daily rotation, moderate stories. */
+/* Admin dashboard: review applications, edit profiles, publish, tune the daily rotation. */
 import { api, forStall } from './api.js';
 import { DEMO_MODE } from './config.js';
 import { CATEGORIES, KINDS, KIND_BY_ID, CITIES, LICENSE_OPTIONS, STATUSES, STALL_PALETTES, ROOFS, VALANCES } from './catalog.js';
@@ -74,7 +74,6 @@ function switchTab(tab) {
   $$('.admin-panel').forEach((p) => (p.hidden = p.dataset.panel !== tab));
   if (tab === 'applications') loadList();
   if (tab === 'rotation') loadRotation();
-  if (tab === 'stories') loadStories();
   if (tab === 'reminders') loadReminders();
 }
 $('#demo-reset').addEventListener('click', () => { A.resetDemo(); toast('Demo data restored.'); switchTab(state.tab); });
@@ -451,30 +450,6 @@ $('#pins').addEventListener('click', async (e) => {
   const pins = state.settings.pins.filter((_, i) => i !== Number(b.dataset.pin));
   state.settings = (await guard(() => A.saveSettings({ ...state.settings, pins }))).settings;
   loadRotation();
-});
-
-/* ---------------- stories ---------------- */
-async function loadStories() {
-  const { stories } = await guard(() => A.stories());
-  $('#story-list').innerHTML = stories.length ? stories.map((s) => `
-    <article class="story-admin">
-      <p class="card-kicker">${esc(s.status)} · ${fmtDate(s.created_at)}</p>
-      <h3>${esc(s.title)}</h3>
-      <p class="row-sub">${esc(s.author)}${s.business ? `, ${esc(s.business)}` : ''} · ${esc(s.contact)}</p>
-      <p>${esc(s.body).slice(0, 600)}${s.body.length > 600 ? '…' : ''}</p>
-      <p class="story-actions">
-        ${s.status !== 'published' ? `<button type="button" class="btn" data-story="${esc(s.id)}" data-to="published">Publish</button>` : ''}
-        ${s.status !== 'archived' ? `<button type="button" class="btn btn-ghost" data-story="${esc(s.id)}" data-to="archived">Archive</button>` : ''}
-        ${s.status !== 'pending' ? `<button type="button" class="btn btn-ghost" data-story="${esc(s.id)}" data-to="pending">Back to pending</button>` : ''}
-      </p>
-    </article>`).join('') : '<p class="empty-state">No stories yet.</p>';
-}
-$('#story-list').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-story]');
-  if (!b) return;
-  await guard(() => A.updateStory(b.dataset.story, b.dataset.to));
-  toast(b.dataset.to === 'published' ? 'Published on the Community page.' : 'Updated.');
-  loadStories();
 });
 
 /* ---------------- start ---------------- */

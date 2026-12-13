@@ -1,4 +1,4 @@
-<!--{"path": "admin/", "title": "Admin", "description": "Review dashboard for Front Street Makers listings and stories.", "nav": "", "page": "admin", "noindex": true, "stall": true, "module": "admin.js", "footer": false}-->
+<!--{"path": "admin/", "title": "Admin", "description": "Review dashboard for Front Street Makers listings.", "nav": "", "page": "admin", "noindex": true, "stall": true, "module": "admin.js", "footer": false}-->
 <div class="wrap admin">
   <section id="admin-login" class="admin-login" hidden>
     <h1>Review dashboard</h1>
@@ -21,7 +21,6 @@
     <div class="admin-tabs" role="tablist" aria-label="Dashboard sections">
       <button type="button" role="tab" data-tab="applications" aria-selected="true">Applications</button>
       <button type="button" role="tab" data-tab="rotation" aria-selected="false">Daily rotation</button>
-      <button type="button" role="tab" data-tab="stories" aria-selected="false">Community stories</button>
       <button type="button" role="tab" data-tab="reminders" aria-selected="false">Reminders <span id="reminder-count" class="tab-count" hidden></span></button>
     </div>
 
@@ -53,7 +52,7 @@
       <h2 class="admin-sub">Manual pins</h2>
       <ul id="pins" class="pin-list"></ul>
       <h2 class="admin-sub">Email alerts</h2>
-      <p class="hint">New applications and community stories send an email to the address set on the API (NOTIFY_EMAIL).</p>
+      <p class="hint">New applications send an email to the address set on the API (NOTIFY_EMAIL).</p>
       <div class="form-actions"><button type="button" class="btn btn-ghost" id="test-email">Send test email</button></div>
       <p id="test-email-result" class="hint" role="status"></p>
       <h2 class="admin-sub">Next 7 days</h2>
@@ -68,10 +67,6 @@
         <button type="submit" class="btn btn-ghost">Save</button>
       </form>
       <div class="table-wrap"><table class="admin-table reminder-table"><thead><tr><th scope="col">Business</th><th scope="col">Showcase</th><th scope="col">Contact</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="reminder-list"></tbody></table></div>
-    </div>
-
-    <div class="admin-panel" data-panel="stories" role="tabpanel" hidden>
-      <div id="story-list" class="story-admin-list"></div>
     </div>
   </section>
   <p id="admin-toast" class="admin-toast" role="status" hidden></p>
