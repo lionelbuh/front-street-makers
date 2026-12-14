@@ -30,6 +30,17 @@ const NAV = ['marketplace', 'community', 'startup', 'getlisted'];
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(src('assets'), join(out, 'assets'), { recursive: true });
+// Stamp every script and stylesheet with this build's id, so each deployment
+// ships genuinely new files: GitHub Pages once kept serving empty copies of
+// files that had not changed between two deployments.
+const BUILD_ID = `${process.env.GITHUB_SHA || 'local'}-${Date.now().toString(36)}`;
+(function stamp(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) stamp(p);
+    else if (/\.(js|css)$/.test(e.name)) writeFileSync(p, `${readFileSync(p, 'utf8')}\n/* build ${BUILD_ID} */\n`);
+  }
+})(join(out, 'assets'));
 for (const f of readdirSync(src('static'))) cpSync(src(`static/${f}`), join(out, f), { recursive: true });
 
 const demo = Boolean(process.env.FORCE_DEMO);
