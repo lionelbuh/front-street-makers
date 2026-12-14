@@ -2,9 +2,9 @@
  * ENTRANCE — the first thing a visitor sees: the Temecula gateway arch,
  * centred, with a lane of today's chalets running away under festoon lights.
  * "Walk in" (or a click anywhere behind the arch) draws the visitor through
- * the arch, which fades away, and reveals the market square (street.js).
+ * the arch and on to the walk down Front Street (/walk/).
  *
- *   TH.mountEntrance({ businesses, onWalkIn, onBack })
+ *   TH.mountEntrance({ businesses, onBack })
  *     businesses  one entry per street slot: a business, or null for an open chalet
  *
  * The large, unchanging pieces (sky, hills, ground, facades, festoons) are a
@@ -23,7 +23,7 @@
   const LANE = 380, WALL = 760, FAR = 5600, SP = 700, NEAR = 1100;
   const BAKE = Boolean(window.__BAKE_ENTRANCE__); // set only by tools/render-entrance.mjs
 
-  TH.mountEntrance = function mountEntrance({ businesses = [], onWalkIn = () => {}, onBack = () => {} } = {}) {
+  TH.mountEntrance = function mountEntrance({ businesses = [], onBack = () => {} } = {}) {
     const root = $('#entrance');
     const stage = $('#entrance-stage');
     if (!root || !stage || !TH.SCENE_KIT) return null;
@@ -159,17 +159,17 @@
     document.body.classList.add('at-arch');
     const enter = $('#enter');
     const back = $('#to-arch');
+    // walking in now leads to the walk down Front Street (/walk/)
     function walkIn() {
       if (mode !== 'arch') return;
       mode = 'entering';
-      const quick = reduceMotion.matches;
       root.classList.add('entering');
-      setTimeout(() => {
-        document.body.classList.remove('at-arch');
-        onWalkIn();
-      }, quick ? 0 : 1150);
-      setTimeout(() => { mode = 'street'; root.hidden = true; root.classList.remove('entering'); if (back) back.hidden = false; }, quick ? 0 : 1800);
+      setTimeout(() => { location.href = `${root0}walk/`; }, reduceMotion.matches ? 0 : 650);
     }
+    // coming back with the browser's back button shows the arch again
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted && mode === 'entering') { mode = 'arch'; root.classList.remove('entering'); }
+    });
     function backToArch() {
       mode = 'arch';
       root.hidden = false;

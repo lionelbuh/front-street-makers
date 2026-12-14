@@ -87,9 +87,11 @@ await check('home: street shows today\'s stalls and open stalls', async () => {
   assert.equal(await page.locator('#stall-list .biz-card').count(), 20 - open);
   assert.ok(await page.isVisible('#entrance'), 'the visit starts at the arch');
   await page.locator('#entrance').click({ position: { x: 30, y: 60 } }); // a house behind the arch walks in too
-  await page.waitForFunction(() => document.getElementById('entrance').hidden);
-  assert.ok(await page.isVisible('#to-arch'), 'a way back to the arch');
-  await page.locator('.stall:not(.stall--open)').first().click({ force: true });
+  await page.waitForURL(/\/walk\/$/);
+  await page.waitForSelector('.walk-chalet');
+  await page.goBack(); // back at the arch
+  await page.waitForSelector('#entrance:not(.entering)');
+  await page.locator('.stall:not(.stall--open)').first().dispatchEvent('click'); // the arch stands in front of the street
   await page.waitForSelector('#profile[open]');
   assert.ok((await page.textContent('#profile-title')).length > 2);
   assert.match(page.url(), /\/chalet\/[a-z0-9-]+\/$/, 'an open chalet has its own address');
@@ -99,7 +101,7 @@ await check('home: street shows today\'s stalls and open stalls', async () => {
   await page.goBack(); // the phone's back button closes the chalet
   await page.waitForFunction(() => !document.getElementById('profile').open);
   assert.equal(new URL(page.url()).pathname, '/');
-  await page.locator('.stall:not(.stall--open)').first().click({ force: true });
+  await page.locator('.stall:not(.stall--open)').first().dispatchEvent('click'); // the arch stands in front of the street
   await page.waitForSelector('#profile[open]');
   await page.click('#profile-close');
   await page.waitForFunction(() => location.pathname === '/');
@@ -222,9 +224,6 @@ await check('showcase: products added in the admin appear beside the chalet and 
   await page.goto(`${base}/`);
   await page.waitForSelector('.chalet-show');
   assert.match(await page.getAttribute('.stall:has(.chalet-show)', 'aria-label'), /Country loaf, \$9; Focaccia, \$7/);
-  await page.click('#enter');
-  await page.waitForFunction(() => document.getElementById('entrance').hidden);
-  await page.waitForTimeout(900); // the street glides a little after walking in
   await page.locator('.stall:has(.chalet-show)').first().dispatchEvent('click'); // passers-by may stand in front of it
   await page.waitForSelector('#profile[open] .showcase');
   assert.match(await page.textContent('#profile .showcase'), /This month on Front Street[\s\S]*Country loaf[\s\S]*\$9/);

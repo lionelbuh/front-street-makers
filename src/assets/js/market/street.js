@@ -229,16 +229,10 @@
 
     onScroll();
 
-    /* ---------- the entrance: the arch first, then a walk into the square ---------- */
+    /* ---------- the entrance: the arch, which leads on to the walk (/walk/) ---------- */
     if (TH.mountEntrance) {
       TH.mountEntrance({
         businesses: placed.map((p) => p.b),
-        onWalkIn() {
-          street.scrollLeft = 0;
-          onScroll();
-          if (!reduceMotion.matches) setTimeout(() => street.scrollTo({ left: 260 * scale(), behavior: 'smooth' }), 450);
-          street.focus({ preventScroll: true });
-        },
         onBack() { if (nowName) nowName.textContent = 'The gateway arch'; }
       });
     }
