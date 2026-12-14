@@ -255,7 +255,8 @@
     if (C && C.signJuggler && sp) {
       ['sign', 'balloon'].forEach((kind, i) => {
         const shape = kind === 'sign' ? C.signJuggler(sp, 900 + i) : C.balloonKid(sp, 900 + i);
-        const P = 1.1, w = (shape.maxX - shape.minX) * P, h = (shape.bottom - shape.top) * P;
+        // drawn larger than the strollers, so the ad can be read and clicked
+        const P = 1.75, w = (shape.maxX - shape.minX) * P, h = (shape.bottom - shape.top) * P;
         const a = document.createElement('a');
         a.className = `walk-person walker walker--ad ad--${kind}` + (reduceMotion.matches ? '' : ' walking');
         a.href = sp.url; a.target = '_blank'; a.rel = 'sponsored noopener';
@@ -329,6 +330,7 @@
 
     /* ---------- moving: keys, taps, swipes, buttons ---------- */
     const keys = new Set();
+    let moveFrom = 0; // where the visitor stood when a key or button started walking
     let hold = 0;
     const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     document.addEventListener('keydown', (e) => {
@@ -337,7 +339,11 @@
       const move = ['arrowleft', 'arrowright', 'a', 'd'].includes(k), up = ['arrowup', 'w'].includes(k);
       if (!move && !up && k !== 'enter') return;
       if (!entered) { if (move || up) { e.preventDefault(); start(); } return; }
-      if (move) { e.preventDefault(); keys.add(k); me.target = null; }
+      if (move) {
+        e.preventDefault();
+        if (!keys.size) moveFrom = me.target == null ? me.x : me.target;
+        keys.add(k); me.target = null;
+      }
       else if (up) { e.preventDefault(); if (near) chooseChalet(near); }
       else if (k === 'enter' && near && (e.target === document.body || e.target === root)) { e.preventDefault(); chooseChalet(near); }
     });
@@ -441,25 +447,41 @@
     root.addEventListener('click', (e) => {
       if (root.dataset.justDragged) { e.stopPropagation(); return; }
       if (e.target.closest('.walk-ui, .walk-chalet, .walker--ad') || !entered) return;
-      // a tap on the street: walk there
-      walkTo(camX + (e.clientX - tx) / zoom / s);
+      // a click on the street: on to the next Chalet on that side
+      const x = camX + (e.clientX - tx) / zoom / s;
+      const here = me.target == null ? me.x : me.target;
+      if (Math.abs(x - here) > 20) stepChalet(x > here ? 1 : -1);
     }, true);
     const holdBtn = (btn, dir) => {
       if (!btn) return;
-      let since = 0;
-      const on = (e) => { e.preventDefault(); if (!entered) { start(); return; } hold = dir; me.target = null; since = performance.now(); };
-      // a quick tap goes to the next Chalet; holding the button walks
-      const off = () => { if (!hold) return; hold = 0; if (performance.now() - since < 300) stepChalet(dir); else snap(); };
+      let timer = 0;
+      // a click goes to the next Chalet; holding the button walks, then stops
+      // at the next Chalet ahead
+      const on = (e) => {
+        e.preventDefault();
+        if (!entered) { start(); return; }
+        clearTimeout(timer);
+        timer = setTimeout(() => { timer = 0; moveFrom = me.target == null ? me.x : me.target; hold = dir; me.target = null; }, 280);
+      };
+      const off = () => {
+        if (timer) { clearTimeout(timer); timer = 0; stepChalet(dir); return; }
+        if (!hold) return;
+        hold = 0; snap(dir);
+      };
       btn.addEventListener('pointerdown', on);
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, off));
+      btn.addEventListener('pointerup', off);
+      ['pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, () => { if (timer) { clearTimeout(timer); timer = 0; } else off(); }));
       btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stepChalet(dir); } });
       btn.addEventListener('click', (e) => { if (e.detail === 0) stepChalet(dir); });
     };
     holdBtn($('.walk-fwd', root), 1);
     holdBtn($('.walk-back', root), -1);
-    // after walking freely, finish in front of the nearest Chalet
-    function snap() {
-      const c = chalets.reduce((a, c) => (Math.abs(c.x - me.x) < Math.abs(a.x - me.x) ? c : a), chalets[0]);
+    // after walking with a key or a held button, finish in front of the next
+    // Chalet ahead: never back where the walk started, never between two
+    function snap(dir) {
+      let c = dir > 0 ? chalets.find((q) => q.x > moveFrom + 20 && q.x >= me.x - 30)
+        : dir < 0 ? chalets.slice().reverse().find((q) => q.x < moveFrom - 20 && q.x <= me.x + 30) : null;
+      if (!c) c = chalets.reduce((a, q) => (Math.abs(q.x - me.x) < Math.abs(a.x - me.x) ? q : a), chalets[0]);
       if (c) me.target = c.x;
     }
 
@@ -486,7 +508,7 @@
         else v = Math.sign(diff) * Math.min(sp, Math.abs(diff) / dt);
       }
       const k2 = keys.size > 0;
-      if (wasKey && !k2) snap();
+      if (wasKey && !k2) snap(me.dir);
       wasKey = k2;
       me.x = Math.min(LAST + 300, Math.max(-560, me.x + v * dt));
       const moving = Math.abs(v) > 1;
@@ -529,7 +551,9 @@
         const t = e.target.closest('.walk-tick');
         if (t) { walkTo(chalets[Number(t.dataset.i)].x); return; }
         const r = bar.getBoundingClientRect();
-        walkTo(FIRST - 200 + ((e.clientX - r.left) / r.width) * span);
+        const x = FIRST - 200 + ((e.clientX - r.left) / r.width) * span;
+        const c = chalets.reduce((a, q) => (Math.abs(q.x - x) < Math.abs(a.x - x) ? q : a), chalets[0]);
+        if (c) walkTo(c.x);
       });
     }
     function progress() { if (dot) dot.style.left = Math.min(100, Math.max(0, pos(me.x))).toFixed(2) + '%'; }
