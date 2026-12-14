@@ -177,7 +177,9 @@ button { font: inherit; color: inherit; }
 .lead::first-letter { float: left; padding: 4px 8px 0 0; font-size: 3.2em; font-weight: 600; line-height: .85; color: var(--accent); }
 
 /* home welcome: the proposition on the left, the two audiences under it, the text on the right */
-.intro--home { grid-template-areas: 'k k' 'h t' 'a m'; align-items: start; row-gap: 14px; padding-bottom: clamp(18px, 2.4vw, 26px); }
+.intro--home { grid-template-areas: 'k k' 'h t'; align-items: start; row-gap: 14px; padding-bottom: clamp(18px, 2.4vw, 26px); }
+/* under the arch: the two audiences on the left, a few words on the right */
+.intro--home-after { grid-template-areas: 'a m'; padding-top: clamp(18px, 2.4vw, 26px); }
 .intro--home .kicker { grid-area: k; margin-bottom: 0; }
 .intro--home .hero-head { grid-area: h; display: grid; gap: 10px; align-content: start; }
 .intro--home h1 { max-width: 21ch; font-size: clamp(1.9rem, 3.2vw, 2.7rem); }
@@ -236,7 +238,8 @@ button { font: inherit; color: inherit; }
   .steps li { font-size: .8rem; }
 }
 @media (max-width: 640px) {
-  .intro--home { grid-template-areas: 'k' 'h' 't' 'a' 'm'; }
+  .intro--home { grid-template-areas: 'k' 'h' 't'; }
+  .intro--home-after { grid-template-areas: 'a' 'm'; }
   .intro--home .lead { font-size: 1.02rem; line-height: 1.5; }
   .intro--home .kicker { font-size: .64rem; letter-spacing: .12em; }
   .audiences { grid-template-columns: 1fr; }
