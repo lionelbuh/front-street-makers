@@ -759,7 +759,8 @@
   function woodRoofSide(id, left, fill) {
     const pts = fill ? [[120, 34], [150, 24], [270, 112], [242, 122]] : [[120, 18], [154, 5], [274, 108], [240, 121]];
     let s = `<defs><pattern id="sh${id}" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#5a3a26"/><path d="M-6,4 q3,-5 6,0 q3,-5 6,0 q3,-5 6,0" fill="#74503a" stroke="#3a2416" stroke-width=".8"/><path d="M0,8 q3,-5 6,0 q3,-5 6,0" fill="#6b4630" stroke="#3a2416" stroke-width=".8"/></pattern></defs>`;
-    s += `<g${flipAttr(left)}>` + poly(pts, `fill="${fill || `url(#sh${id})`}" stroke="#2e1c10" stroke-width="1.5"`) + poly(pts, 'fill="#000" opacity=".2"') + '</g>';
+    // class roof-side: the walk hides it and draws the whole roof seen from above instead
+    s += `<g class="roof-side"${flipAttr(left)}>` + poly(pts, `fill="${fill || `url(#sh${id})`}" stroke="#2e1c10" stroke-width="1.5"`) + poly(pts, 'fill="#000" opacity=".2"') + '</g>';
     return s;
   }
   // the front edge of the alpine roof: shingle thickness, a carved bargeboard with pegs, a finial

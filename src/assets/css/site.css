@@ -1177,6 +1177,7 @@ body[data-page="walk"], body[data-page="chalet"] { overflow: hidden; }
 .wg-grass { background-color: var(--wk-grass); background-image: radial-gradient(circle at 30% 40%, rgba(255,255,255,.08) 0 3px, transparent 4px), radial-gradient(circle at 70% 70%, rgba(0,0,0,.08) 0 3px, transparent 4px); background-size: 38px 30px, 52px 44px; }
 .walk-chalet { border: 0; padding: 0; margin: 0; background: none; cursor: pointer; filter: var(--stall-filter); transition: filter .4s; }
 .walk-chalet svg { pointer-events: none; }
+.walk-chalet .roof-side { display: none; } /* the roof seen from above (walk.js) replaces it */
 .walk-chalet.is-near { filter: var(--stall-filter) drop-shadow(0 0 14px rgba(255, 210, 122, .95)) drop-shadow(0 0 4px rgba(255, 240, 200, .9)); }
 .walk-person { pointer-events: none; }
 .walk-person.walker--ad { pointer-events: auto; cursor: pointer; }
