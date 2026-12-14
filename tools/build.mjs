@@ -150,7 +150,7 @@ for (const file of readdirSync(src('pages')).filter((f) => f.endsWith('.html')))
   const meta = JSON.parse(m[1]);
   // 404 can be served at any depth, so it uses absolute links
   const rootPath = meta.path === '404' ? '/' : rootFor(meta.path);
-  let body = raw.slice(m[0].length).replace('<!--#street-->', part('street')).replace('<!--#dialog-->', part('dialog'));
+  let body = raw.slice(m[0].length).replace('<!--#street-->', part('street')).replace('<!--#walk-->', part('walk')).replace('<!--#dialog-->', part('dialog'));
   let extraHead = '';
   if (meta.page === 'marketplace' && businesses.length) {
     // pre-rendered directory: crawlers see every business; the script replaces it with the interactive version
@@ -162,17 +162,18 @@ for (const file of readdirSync(src('pages')).filter((f) => f.endsWith('.html')))
   if (!meta.noindex && meta.path !== '404' && meta.page !== 'business') urls.push({ loc: `${SITE}/${meta.path || ''}` });
 }
 
-/* ---------- one real page per business: its chalet on the street ---------- */
+/* ---------- one real page per business: its chalet on Front Street ---------- */
 for (const b of businesses) {
   const path = businessPath(b);
   const rootPath = rootFor(path);
   const meta = {
     title: businessTitle(b), fullTitle: true, description: businessDescription(b), nav: 'marketplace', page: 'chalet',
-    street: true, module: 'market-page.js', noindex: Boolean(b.isDemo)
+    walk: true, module: 'walk-page.js', footer: false, noindex: Boolean(b.isDemo)
   };
-  // the street, with this chalet opened by the script; the profile below is
-  // what search engines and visitors without scripts read
-  const body = part('street') +
+  // the walk down Front Street, standing in front of this chalet with it
+  // open; the profile below is what search engines and visitors without
+  // scripts read
+  const body = part('walk') +
     `<article id="business" class="wrap business-page" data-slug="${esc(b.slug)}">${staticProfile(b, rootPath)}</article>` +
     part('dialog');
   write(path, assemble(meta, body, {

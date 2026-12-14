@@ -552,6 +552,16 @@
 
     return {
       enter() { entered = true; root.classList.add('is-walking'); if (chalets[0]) walkTo(chalets[0].x); },
+      // a shared chalet address: start in front of that Chalet, no stroll
+      standAt(id) {
+        const c = chalets.find((q) => q.b && q.b.id === id);
+        if (!c) return false;
+        entered = true;
+        root.classList.add('is-walking');
+        me.x = c.x; me.target = null;
+        place(true);
+        return true;
+      },
       openNear() { if (near) chooseChalet(near); },
       walkTo,
       get count() { return chalets.filter((c) => c.b).length; }

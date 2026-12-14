@@ -1,6 +1,8 @@
 /*
- * Walk preview: every business on one long Front Street, today's rotation
+ * Walk down Front Street: every business on one long street, today's rotation
  * nearest the arch, then everyone else, with an open Chalet every few stalls.
+ * Also the chalet pages (chalet/<slug>/, the address people share): they start
+ * in front of that Chalet, with it open.
  */
 import { api, forStall } from './api.js';
 import { $, $$, esc, root, bootChrome, setupProfileDialog, openProfile, openFreeStall } from './ui.js';
@@ -69,5 +71,18 @@ sceneButtons.forEach((b) => b.addEventListener('click', () => setScene(b.dataset
     walk.enter();
   }
   go.addEventListener('click', start);
-  go.focus({ preventScroll: true });
+
+  // a chalet page: no arch, stand in front of the Chalet and step inside
+  const holder = $('#business');
+  const slug = holder && holder.dataset.slug;
+  if (!slug) { go.focus({ preventScroll: true }); return; }
+  started = true;
+  $('#walk-arch').hidden = true;
+  let b = order.find((x) => x.slug === slug);
+  if (b) walk.standAt(b.id);
+  else {
+    walk.enter();
+    try { b = forStall(await api.business(slug)); } catch (err) { return; } // keep the pre-built page
+  }
+  openProfile(b, order.includes(b) ? order : [b]);
 })();

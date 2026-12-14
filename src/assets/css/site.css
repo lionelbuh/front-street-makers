@@ -179,7 +179,9 @@ button { font: inherit; color: inherit; }
 /* home welcome: the proposition on the left, the two audiences under it, the text on the right */
 .intro--home { grid-template-areas: 'k k' 'h t' 'a m'; align-items: start; row-gap: 14px; padding-bottom: clamp(18px, 2.4vw, 26px); }
 .intro--home .kicker { grid-area: k; margin-bottom: 0; }
-.intro--home h1 { grid-area: h; max-width: 21ch; font-size: clamp(1.9rem, 3.2vw, 2.7rem); }
+.intro--home .hero-head { grid-area: h; display: grid; gap: 10px; align-content: start; }
+.intro--home h1 { max-width: 21ch; font-size: clamp(1.9rem, 3.2vw, 2.7rem); }
+.hero-lede { margin: 0; font-family: var(--serif); font-size: clamp(1.05rem, 1.5vw, 1.22rem); line-height: 1.45; color: #34312c; max-width: 44ch; }
 .intro--home .intro-text { grid-area: t; display: grid; gap: 10px; }
 .intro--home .intro-text--more { grid-area: m; align-self: start; }
 .intro-more { margin: 0; font-family: var(--serif); font-size: 1.02rem; line-height: 1.55; color: #34312c; max-width: 60ch; }
@@ -1146,7 +1148,7 @@ a { color: var(--lake); }
 @media (prefers-reduced-motion: reduce) { .room-maker, .room-wave, .room-lantern svg { animation: none; } }
 
 /* ---------- walk down Front Street (preview) ---------- */
-body[data-page="walk"] { overflow: hidden; }
+body[data-page="walk"], body[data-page="chalet"] { overflow: hidden; }
 .walk {
   position: fixed; inset: 0; z-index: 30; overflow: hidden; outline: none;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;

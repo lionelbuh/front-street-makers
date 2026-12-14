@@ -114,12 +114,13 @@ await check('chalet page: a shared address opens the chalet on the street', asyn
   await page.goto(`${base}/chalet/demo-sourdough/`);
   await page.waitForSelector('#profile[open].inside');
   assert.equal(await page.textContent('#profile-title'), 'Sample Sourdough Co.');
-  assert.ok(await page.locator('.stall').count() > 0, 'the street is behind the chalet');
+  assert.ok(await page.locator('.walk-chalet').count() > 0, 'Front Street is behind the chalet');
+  assert.ok(await page.isHidden('#walk-arch'), 'no arch: the visitor stands at the chalet');
   if (shots) await page.screenshot({ path: 'test-results/chalet-page.png' });
   await page.click('#profile-close');
   await page.waitForFunction(() => !document.getElementById('profile').open);
   assert.match(page.url(), /\/chalet\/demo-sourdough\/$/, 'the shared address stays');
-  assert.equal(await page.textContent('#biz-title'), 'Sample Sourdough Co.');
+  assert.match(await page.textContent('.walk-card .wc-name'), /Sample Sourdough Co\./, 'standing in front of it');
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
