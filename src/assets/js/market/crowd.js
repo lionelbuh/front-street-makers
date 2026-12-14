@@ -307,7 +307,7 @@
      Layer + animation
      ------------------------------------------------------------------ */
   // the entrance view (entrance.js) draws its strollers with the same kit
-  TH.crowdKit = { makeGroup, rng };
+  TH.crowdKit = { makeGroup, rng, signJuggler, balloonKid };
 
   TH.mountCrowd = function mountCrowd(opts = {}) {
   const layer = document.getElementById('layer-crowd');

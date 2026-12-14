@@ -24,7 +24,7 @@ const today = new Date().toISOString().slice(0, 10);
 const DEFAULT_OG = `${SITE}/og-image.jpg`;
 
 const MARKET_SCRIPTS = ['market/sponsors.js', 'market/street-scene.js', 'market/stall.js', 'market/street.js', 'market/crowd.js', 'market/entrance.js'];
-const WALK_SCRIPTS = ['market/street-scene.js', 'market/stall.js', 'market/crowd.js', 'market/walk.js'];
+const WALK_SCRIPTS = ['market/sponsors.js', 'market/street-scene.js', 'market/stall.js', 'market/crowd.js', 'market/walk.js'];
 const NAV = ['marketplace', 'community', 'startup', 'getlisted'];
 
 rmSync(out, { recursive: true, force: true });
@@ -185,6 +185,7 @@ const forward = (from, to) => {
   writeFileSync(dest, redirectPage(to, from.split('/').filter(Boolean).length));
 };
 forward('business/', 'chalet/'); // business/?b=<slug>
+forward('walk-preview/', 'walk/'); // the walk's preview address
 for (const slug of slugs) forward(`business/${slug}/`, `chalet/${slug}/`);
 const renamed = JSON.parse(readFileSync(join(root, 'tools/chalet-redirects.json'), 'utf8'));
 for (const [from, to] of Object.entries(renamed)) {

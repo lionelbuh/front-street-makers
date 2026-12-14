@@ -249,6 +249,24 @@
       });
     }
 
+    // the sponsor's ad carriers, as on the street: the man with the sign and the
+    // kid with the balloon (links marked SPONSOR, opening the sponsor's site)
+    const sp = TH.SPONSORS && TH.SPONSORS[0];
+    if (C && C.signJuggler && sp) {
+      ['sign', 'balloon'].forEach((kind, i) => {
+        const shape = kind === 'sign' ? C.signJuggler(sp, 900 + i) : C.balloonKid(sp, 900 + i);
+        const P = 1.1, w = (shape.maxX - shape.minX) * P, h = (shape.bottom - shape.top) * P;
+        const a = document.createElement('a');
+        a.className = `walk-person walker walker--ad ad--${kind}` + (reduceMotion.matches ? '' : ' walking');
+        a.href = sp.url; a.target = '_blank'; a.rel = 'sponsored noopener';
+        a.setAttribute('aria-label', `Sponsor: ${sp.name}, ${sp.label} (opens in a new tab)`);
+        a.innerHTML = `<svg viewBox="${shape.minX} ${shape.top} ${shape.maxX - shape.minX} ${shape.bottom - shape.top}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="figure">${shape.svg}</g></svg>`;
+        a.style.width = n(w) + 'px'; a.style.height = n(h) + 'px';
+        world.appendChild(a);
+        people.push({ node: a, w, h, x: kind === 'sign' ? 380 : 1500, y: kind === 'sign' ? 420 : 340, v: reduceMotion.matches ? 0 : kind === 'sign' ? 42 : -50, r: C.rng(60 + i) });
+      });
+    }
+
     /* ---------- the view: scale and camera ---------- */
     // the whole height, from the roofs to the visitor, fits above the card and buttons;
     // any extra room goes to the street in front
@@ -422,7 +440,7 @@
     root.addEventListener('pointercancel', endDrag);
     root.addEventListener('click', (e) => {
       if (root.dataset.justDragged) { e.stopPropagation(); return; }
-      if (e.target.closest('.walk-ui, .walk-chalet') || !entered) return;
+      if (e.target.closest('.walk-ui, .walk-chalet, .walker--ad') || !entered) return;
       // a tap on the street: walk there
       walkTo(camX + (e.clientX - tx) / zoom / s);
     }, true);
