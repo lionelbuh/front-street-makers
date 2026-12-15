@@ -1222,6 +1222,9 @@ body[data-page="walk"], body[data-page="chalet"] { overflow: hidden; }
 .walk-tick { position: absolute; top: 50%; width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: #ffd27a; transform: translate(-50%, -50%); cursor: pointer; }
 .walk-tick--open { background: #fbf8f2; opacity: .55; }
 .walk-progress-dot { position: absolute; top: 50%; width: 4px; height: 18px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px rgba(179, 18, 26, .9); transform: translate(-50%, -50%); pointer-events: none; }
+.walk-progress { touch-action: none; }
+.walk-progress.is-scrubbing { cursor: grabbing; }
+.walk-progress.is-scrubbing .walk-progress-dot { width: 8px; height: 24px; border-radius: 4px; }
 .walk-help { margin: 0 auto; width: fit-content; max-width: 100%; padding: 3px 12px; border-radius: 999px; background: rgba(30,22,16,.55); font-size: .72rem; color: #fff; text-align: center; }
 @media (hover: none) { .walk-help { display: none; } }
 @media (max-width: 520px) { .wc-name { font-size: 1.05rem; } .walk-exit { font-size: .74rem; padding: 8px 12px; } }

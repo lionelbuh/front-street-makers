@@ -336,7 +336,7 @@
     /* ---------- moving: keys, taps, swipes, buttons ---------- */
     const keys = new Set();
     let moveFrom = 0; // where the visitor stood when a key or button started walking
-    let hold = 0;
+    let hold = 0, holdT = 0;
     const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('dialog[open]')) return;
@@ -403,7 +403,21 @@
       if (zoom > 1) { pan = { x: e.clientX, y: e.clientY, tx, ty, id: e.pointerId, moved: false }; return; }
       const from = me.target == null ? me.x : me.target;
       const at0 = chalets.reduce((a, c) => (Math.abs(c.x - from) < Math.abs(a.x - from) ? c : a), chalets[0]);
-      drag = { x: e.clientX, lastX: e.clientX, me: me.x, from: at0 ? at0.i : 0, id: e.pointerId, moved: false };
+      drag = { x: e.clientX, lastX: e.clientX, me: me.x, from: at0 ? at0.i : 0, id: e.pointerId, moved: false, holding: false };
+      // a finger (or the mouse) held still on the street: walk that way, faster and faster
+      if (entered && !e.target.closest('.walk-chalet, .walker--ad')) {
+        const d = drag;
+        d.timer = setTimeout(() => {
+          if (drag !== d || d.moved) return;
+          const meScreen = tx + (me.x - camX) * s * zoom;
+          d.holding = true;
+          d.dir = e.clientX >= meScreen ? 1 : -1;
+          moveFrom = me.target == null ? me.x : me.target;
+          me.target = null;
+          hold = d.dir;
+          try { root.setPointerCapture(d.id); } catch (err) { /* fine */ }
+        }, 380);
+      }
     });
     root.addEventListener('pointermove', (e) => {
       if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -423,10 +437,11 @@
         tx = pan.tx + dx; ty = pan.ty + dy; clampPan(); place(false, true);
         return;
       }
-      if (!drag || e.pointerId !== drag.id || !entered) return;
+      if (!drag || e.pointerId !== drag.id || !entered || drag.holding) return;
       const dx = e.clientX - drag.x;
       drag.lastX = e.clientX;
       if (!drag.moved && Math.abs(dx) < 10) return;
+      clearTimeout(drag.timer);
       if (!drag.moved) { drag.moved = true; try { root.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } }
       // the street follows the finger: swiping left walks to the right
       me.target = Math.min(LAST + 300, Math.max(-560, drag.me - dx / s));
@@ -437,6 +452,8 @@
       if (pinch) { if (fingers.size === 0) { pinch = null; quietClick(); } return; }
       if (pan) { if (e.pointerId === pan.id) { if (pan.moved) quietClick(); pan = null; } return; }
       if (!drag || e.pointerId !== drag.id) return;
+      clearTimeout(drag.timer);
+      if (drag.holding) { hold = 0; snap(drag.dir); quietClick(); drag = null; return; }
       if (drag.moved) {
         quietClick();
         // a swipe always ends in front of the next Chalet (a long one can go further)
@@ -505,8 +522,12 @@
       lastT = now;
       const key = keys.has('arrowright') || keys.has('d') ? 1 : keys.has('arrowleft') || keys.has('a') ? -1 : hold;
       let v = 0;
-      if (entered && key) v = key * SPEED;
-      else if (me.target != null) {
+      if (!(entered && key)) holdT = 0;
+      if (entered && key) {
+        // holding on: off at a walk, then faster and faster, like a scroll bar
+        if (!holdT) holdT = now;
+        v = key * SPEED * Math.min(6, 1 + ((now - holdT) / 1000) * 3);
+      } else if (me.target != null) {
         const diff = me.target - me.x;
         const sp = Math.max(SPEED, Math.abs(diff) * 2.2);
         if (Math.abs(diff) < 3 || reduceMotion.matches) { me.x = me.target; me.target = null; }
@@ -551,7 +572,32 @@
     const pos = (x) => ((x - FIRST + 200) / span) * 100;
     if (bar) {
       bar.insertAdjacentHTML('afterbegin', chalets.map((c) => `<button type="button" class="walk-tick${c.b ? '' : ' walk-tick--open'}" style="left:${pos(c.x).toFixed(2)}%" data-i="${c.i}" aria-label="${c.b ? esc(c.b.name) : 'Open Chalet'}" title="${c.b ? esc(c.b.name) : 'Open Chalet'}"></button>`).join(''));
+      // drag along it like a scroll bar: the visitor follows, and stops at the nearest Chalet
+      let scrub = null;
+      const barX = (clientX) => { const r = bar.getBoundingClientRect(); return FIRST - 200 + Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * span; };
+      const nearestTo = (x) => chalets.reduce((a, q) => (Math.abs(q.x - x) < Math.abs(a.x - x) ? q : a), chalets[0]);
+      bar.addEventListener('pointerdown', (e) => {
+        if (!entered || e.button > 0) return;
+        scrub = { id: e.pointerId, x: e.clientX, moved: false };
+        try { bar.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+      });
+      bar.addEventListener('pointermove', (e) => {
+        if (!scrub || e.pointerId !== scrub.id) return;
+        if (!scrub.moved && Math.abs(e.clientX - scrub.x) < 6) return;
+        scrub.moved = true;
+        bar.classList.add('is-scrubbing');
+        walkTo(barX(e.clientX));
+      });
+      const endScrub = (e) => {
+        if (!scrub || e.pointerId !== scrub.id) return;
+        if (scrub.moved) { const c = nearestTo(barX(e.clientX)); if (c) walkTo(c.x); bar.dataset.scrubbed = '1'; setTimeout(() => delete bar.dataset.scrubbed, 80); }
+        bar.classList.remove('is-scrubbing');
+        scrub = null;
+      };
+      bar.addEventListener('pointerup', endScrub);
+      bar.addEventListener('pointercancel', endScrub);
       bar.addEventListener('click', (e) => {
+        if (bar.dataset.scrubbed) return;
         if (!entered) { start(); return; }
         const t = e.target.closest('.walk-tick');
         if (t) { walkTo(chalets[Number(t.dataset.i)].x); return; }
