@@ -331,6 +331,7 @@ button { font: inherit; color: inherit; }
 .stall:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
 .stall--open { opacity: .92; }
 .stall-name { font-family: var(--display); fill: #3b2f25; }
+.sign-relief { font-family: var(--display); }
 .stall-small { font-family: var(--body); font-weight: 700; }
 .chalk { font-family: var(--body); font-weight: 600; fill: #f1ede2; }
 .flame { fill: #f2a33a; }

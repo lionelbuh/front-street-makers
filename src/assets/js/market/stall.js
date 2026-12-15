@@ -773,6 +773,98 @@
     return s;
   }
 
+  /* ---------- the name sign: a board in relief, after the shop's activity and colours ----------
+     A shadow on the gable, a frame (brass, wood or iron), the painted field, a gloss,
+     and the lettering in relief. Bakers get an arched wooden board lit by two lamps,
+     jewellers black and gold, candle and soap makers a brass-framed pill, and so on. */
+  const hex2 = (h) => { const c = String(h || '').replace('#', ''); return c.length === 6 ? [0, 2, 4].map((i) => parseInt(c.substr(i, 2), 16)) : [128, 128, 128]; };
+  const lum = (h) => { const [r, g, b] = hex2(h).map((v) => v / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const mix = (h, to, t) => { const a = hex2(h), b = hex2(to); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  const SIGN_DEFS = '<defs><linearGradient id="sg-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc8a"/><stop offset=".45" stop-color="#b8893a"/><stop offset=".55" stop-color="#8a6526"/><stop offset="1" stop-color="#d9b45a"/></linearGradient>'
+    + '<linearGradient id="sg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a6"/><stop offset=".5" stop-color="#d9b45a"/><stop offset="1" stop-color="#a87b2c"/></linearGradient>'
+    + '<linearGradient id="sg-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>'
+    + '<radialGradient id="sg-glow"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".6"/><stop offset="1" stop-color="#ffe3a0" stop-opacity="0"/></radialGradient></defs>';
+  // p: the shop's own colours { main, light, deep }
+  const SIGN_STYLES = {
+    bakery: { bg: () => '#5a3420', ink: () => '#f6e7c8', frame: 'wood', shape: 'arch', lamps: true },
+    sweets: { bg: (p) => mix(p.main, '#ffffff', 0.62), ink: (p) => p.deep, frame: 'wood', shape: 'round' },
+    honey: { bg: () => '#2f4a2c', ink: () => '#f4ecd6', frame: 'brass', shape: 'chamfer', caps: true, lamps: true },
+    food: { bg: (p) => p.deep, ink: (p) => p.light, frame: 'wood', shape: 'arch' },
+    drinks: { bg: (p) => p.deep, ink: (p) => p.light, frame: 'wood', shape: 'arch' },
+    jewelry: { bg: () => '#121417', ink: () => 'url(#sg-gold)', frame: 'brass', double: true, shape: 'rect', caps: true, spacing: 0.16, lamps: true },
+    accessories: { bg: () => '#1c1c1c', ink: () => 'url(#sg-gold)', frame: 'brass', double: true, shape: 'rect', caps: true, spacing: 0.12 },
+    candles: { bg: (p) => p.deep, ink: (p) => p.light, frame: 'brass', shape: 'pill' },
+    soap: { bg: (p) => mix(p.main, '#ffffff', 0.55), ink: (p) => p.deep, frame: 'brass', shape: 'pill' },
+    ceramics: { bg: (p) => mix(p.main, '#ffffff', 0.6), ink: (p) => p.deep, frame: 'wood', shape: 'round' },
+    art: { bg: () => '#f6f1e6', ink: () => '#1e1e1e', frame: 'iron', shape: 'rect', caps: true, spacing: 0.14 },
+    textiles: { bg: (p) => mix(p.main, '#ffffff', 0.62), ink: (p) => p.deep, frame: 'wood', shape: 'round' },
+    plants: { bg: (p) => mix(p.main, '#ffffff', 0.6), ink: (p) => p.deep, frame: 'wood', shape: 'arch' },
+    leather: { bg: (p) => p.deep, ink: (p) => p.light, frame: 'wood', shape: 'chamfer', caps: true },
+    services: { bg: (p) => p.deep, ink: (p) => p.light, frame: 'wood', shape: 'chamfer' },
+  };
+  function signLook(b, c) {
+    const st = SIGN_STYLES[b.display] || SIGN_STYLES.services;
+    const main = c[0];
+    const deep = lum(c[2]) < 0.3 ? c[2] : mix(c[2], '#000000', 0.45);
+    const light = lum(c[1]) > 0.7 ? c[1] : '#f4ecd6';
+    const p = { main, light, deep };
+    return Object.assign({}, st, { bgColor: st.bg(p), inkColor: st.ink(p) });
+  }
+  function boardPath(shape, x, y, w, h) {
+    const c = Math.min(8, h * 0.22);
+    if (shape === 'chamfer') return `M${n(x + c)},${n(y)} H${n(x + w - c)} L${n(x + w)},${n(y + c)} V${n(y + h - c)} L${n(x + w - c)},${n(y + h)} H${n(x + c)} L${n(x)},${n(y + h - c)} V${n(y + c)} Z`;
+    if (shape === 'arch') { const r = Math.min(h * 0.55, 18); return `M${n(x)},${n(y + h)} V${n(y + r * 0.6)} Q${n(x)},${n(y)} ${n(x + r)},${n(y)} H${n(x + w - r)} Q${n(x + w)},${n(y)} ${n(x + w)},${n(y + r * 0.6)} V${n(y + h)} Z`; }
+    if (shape === 'pill') return `M${n(x + h / 2)},${n(y)} H${n(x + w - h / 2)} A${n(h / 2)},${n(h / 2)} 0 0 1 ${n(x + w - h / 2)},${n(y + h)} H${n(x + h / 2)} A${n(h / 2)},${n(h / 2)} 0 0 1 ${n(x + h / 2)},${n(y)} Z`;
+    const r = shape === 'round' ? Math.min(9, h * 0.28) : 2;
+    return `M${n(x + r)},${n(y)} H${n(x + w - r)} Q${n(x + w)},${n(y)} ${n(x + w)},${n(y + r)} V${n(y + h - r)} Q${n(x + w)},${n(y + h)} ${n(x + w - r)},${n(y + h)} H${n(x + r)} Q${n(x)},${n(y + h)} ${n(x)},${n(y + h - r)} V${n(y + r)} Q${n(x)},${n(y)} ${n(x + r)},${n(y)} Z`;
+  }
+  const FRAME = { brass: 'url(#sg-brass)', wood: '#6b4a33', iron: '#1c1c1c' };
+  // long names go on two lines, on a taller board
+  const twoLineName = (name) => { const k = name.split(/\s+/).filter(Boolean).length; return k > 1 && (k > 3 || name.length > 15); };
+  // the board and its name (one or two lines), centred on x = 120
+  function nameBoard(b, c, name) {
+    const look = signLook(b, c);
+    const words = name.split(/\s+/).filter(Boolean);
+    let lines = [name];
+    if (twoLineName(name)) {
+      let best = 1, diff = Infinity;
+      for (let k = 1; k < words.length; k++) {
+        const d = Math.abs(words.slice(0, k).join(' ').length - words.slice(k).join(' ').length);
+        if (d < diff) { diff = d; best = k; }
+      }
+      lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    }
+    if (look.caps) lines = lines.map((l) => l.toUpperCase());
+    const two = lines.length > 1;
+    const w = 176, h = two ? 58 : 38, x = 120 - w / 2, y = two ? 57 : 71;
+    const pad = look.frame === 'wood' ? 4.5 : 3.6;
+    let s = SIGN_DEFS;
+    if (look.lamps) [x + w * 0.27, x + w * 0.73].forEach((lx) => {
+      s += `<path d="M${n(lx)},${n(y - 9)} q0,-8 8,-8" fill="none" stroke="#2a2420" stroke-width="2"/><path d="M${n(lx - 6)},${n(y - 7)} h12 l-2.5,-5 h-7 Z" fill="#2a2420"/>`;
+      s += `<ellipse cx="${n(lx)}" cy="${n(y + 4)}" rx="22" ry="14" fill="url(#sg-glow)"/>`;
+    });
+    s += `<path d="${boardPath(look.shape, x + 2.5, y + 4, w, h)}" fill="#000" opacity=".3"/>`;
+    s += `<path d="${boardPath(look.shape, x, y, w, h)}" fill="${FRAME[look.frame]}"/>`;
+    if (look.frame === 'wood') s += `<path d="${boardPath(look.shape, x, y, w, h)}" fill="none" stroke="#3b2a1e" stroke-width="1.2"/>`;
+    const fx = x + pad, fy = y + pad, fw = w - pad * 2, fh = h - pad * 2;
+    s += `<path d="${boardPath(look.shape, fx, fy, fw, fh)}" fill="${look.bgColor}"/>`;
+    if (look.double) s += `<path d="${boardPath(look.shape, fx + 2.6, fy + 2.6, fw - 5.2, fh - 5.2)}" fill="none" stroke="#d9b45a" stroke-width=".9" opacity=".85"/>`;
+    s += `<path d="${boardPath(look.shape, fx, fy, fw, fh)}" fill="url(#sg-gloss)"/>`;
+    // the lettering: sized to the board from its length, never wider than the field
+    const room = fw - (look.shape === 'pill' ? fh : 10);
+    const em = look.caps ? 0.74 + (look.spacing || 0.06) : 0.6;
+    const longest = Math.max(...lines.map((l) => Math.max(4, l.length)));
+    const fs = Math.min(two ? 18.5 : 19, room / (longest * em));
+    const ls = look.caps ? fs * (look.spacing || 0.06) : 0;
+    lines.forEach((l, i) => {
+      const ty = two ? fy + fh / 2 + (i ? fs * 0.95 : -fs * 0.18) : fy + fh / 2 + fs * 0.36;
+      const attrs = `text-anchor="middle" font-size="${n(fs)}" letter-spacing="${n(ls)}" class="sign-relief"`;
+      s += `<text x="${n(120.8)}" y="${n(ty + 1.2)}" ${attrs} fill="#000" opacity=".45">${esc(l)}</text>`;
+      s += `<text x="120" y="${n(ty)}" ${attrs} fill="${look.inkColor}">${esc(l)}</text>`;
+    });
+    return s;
+  }
+
   // The chalet is 240 x 300; its drawing box adds room on the left for the chalkboard
   // and on the right for the hanging sign (Safari clips anything outside the box).
   const CHALET_BOX = '-50 0 340 300';
@@ -782,7 +874,6 @@
     const st = b, c = b.colors || ['#C8902E', '#F2E6CC', '#7C4A2A'];
     const canopy = b.roof === 'awning';
     const name = b.isDemo ? String(b.name).replace(/^Sample /, '') : String(b.name);
-    const fs = Math.min(17, 250 / Math.max(8, name.length));
     const vign = TH.renderGoodsVignette(st).replace('<svg ', '<svg x="40" y="150" width="160" height="86" ');
     const id = 'c' + (++woodUid), left = facesLeft(b);
     let s = `<svg viewBox="${CHALET_BOX}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`;
@@ -808,24 +899,9 @@
     s += `<path d="M120,288 C114,285 113,282 116,281 C118,280.5 119,281.5 120,282.5 C121,281.5 122,280.5 124,281 C127,282 126,285 120,288 Z" fill="${c[1]}" opacity=".8"/>`;
     if (canopy) s += woodRoofSide(id, left, c[0]) + canopyRoof(c, b.valance);
     else s += woodRoofSide(id, left) + woodBargeboard();
-    // carved name board in the gable
-    // names of more than three words go on two lines, on a taller board
-    const words = name.split(/\s+/).filter(Boolean);
-    if (words.length > 3) {
-      let best = 1, diff = Infinity;
-      for (let k = 1; k < words.length; k++) {
-        const d = Math.abs(words.slice(0, k).join(' ').length - words.slice(k).join(' ').length);
-        if (d < diff) { diff = d; best = k; }
-      }
-      const lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
-      const fs2 = Math.min(17, 250 / Math.max(8, Math.max(...lines.map((l) => l.length))));
-      s += rect(40, 62, 160, 50, 'rx="5" fill="#e6cda2" stroke="#5a3a24" stroke-width="3"');
-      lines.forEach((l, i) => (s += `<text x="120" y="${n(83 + i * (fs2 + 4) - (fs2 - 12) * 0.2)}" text-anchor="middle" font-size="${n(fs2)}" class="stall-name">${esc(l)}</text>`));
-    } else {
-      if (!canopy) s += circ(120, 57, 9, 'fill="#ffd98f" stroke="#4a301e" stroke-width="3"') + `<path d="M120,48 v18 M111,57 h18" stroke="#4a301e" stroke-width="2"/>`;
-      s += rect(46, 76, 148, 30, 'rx="4" fill="#e6cda2" stroke="#5a3a24" stroke-width="3"');
-      s += `<text x="120" y="${n(91 + fs * 0.35)}" text-anchor="middle" font-size="${n(fs)}" class="stall-name">${esc(name)}</text>`;
-    }
+    // the shop's sign in the gable, in relief (nameBoard); the round attic window above short names
+    if (!twoLineName(name) && !canopy) s += circ(120, 52, 8, 'fill="#ffd98f" stroke="#4a301e" stroke-width="3"') + `<path d="M120,44 v16 M112,52 h16" stroke="#4a301e" stroke-width="2"/>`;
+    s += nameBoard(b, c, name);
     // fir garland with red bows and bulbs along the eaves
     let gar = 'M22,118', bul = '', bulG = '';
     for (let i = 0; i < 4; i++) gar += ` q24.5,16 49,0`;
