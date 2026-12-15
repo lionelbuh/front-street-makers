@@ -17,12 +17,13 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* the street plan, in street units (a Chalet is 300 wide on a phone) */
-  // on a computer the Chalets are a little larger and further apart, so signs and
-  // products read well; on a phone they keep their size, to show more of the street
+  // the Chalets are drawn wider than tall here (a broad market stall); on a computer
+  // they are also a little larger, so signs and products read well
   const WIDE = window.matchMedia('(min-width: 700px)').matches;
-  const CK = WIDE ? 1.14 : 1;     // the Chalets' size
-  const SP = WIDE ? 670 : 620;    // from one Chalet to the next
-  const CW = 300 * CK, CH = 375 * CK; // a Chalet on the street
+  const CKY = WIDE ? 1.14 : 1;          // the Chalets' height
+  const CK = CKY * (WIDE ? 1.2 : 1.15); // their width
+  const SP = WIDE ? 740 : 665;          // from one Chalet to the next
+  const CW = 300 * CK, CH = 375 * CKY;  // a Chalet on the street
   const BACK = -150;              // where the old-town buildings stand
   const FS = 1.05;                // their drawings' scale: a little taller than a Chalet, as on the home page
   const TOPY = BACK - 490 * FS - 60;   // their roofs, and a strip of sky
@@ -95,7 +96,7 @@
     /* ---------- pieces ---------- */
     function makeChalet(c) {
       const k = CW / TH.CHALET.width, BW = TH.CHALET.box * k, BL = TH.CHALET.left * k;
-      const art = (c.b ? TH.renderChalet(c.b) : TH.renderEmptyChalet()).replace(/^(<svg[^>]*>)/, `$1${roofTop(c.b)}`);
+      const art = (c.b ? TH.renderChalet(c.b) : TH.renderEmptyChalet()).replace(/^<svg /, '<svg preserveAspectRatio="none" ').replace(/^(<svg[^>]*>)/, `$1${roofTop(c.b)}`);
       const node = el('button', 'walk-chalet' + (c.b ? '' : ' walk-chalet--open'), {}, art);
       at(node, c.x - CW / 2 - BL, c.y - CH, BW, CH, c.y);
       node.type = 'button';
