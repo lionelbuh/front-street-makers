@@ -16,9 +16,13 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  /* the street plan, in street units (a Chalet is 300 wide) */
-  const SP = 560;                 // from one Chalet to the next
-  const CW = 300, CH = 375;       // a Chalet on the street
+  /* the street plan, in street units (a Chalet is 300 wide on a phone) */
+  // on a computer the Chalets are a little larger and further apart, so signs and
+  // products read well; on a phone they keep their size, to show more of the street
+  const WIDE = window.matchMedia('(min-width: 700px)').matches;
+  const CK = WIDE ? 1.14 : 1;     // the Chalets' size
+  const SP = WIDE ? 670 : 620;    // from one Chalet to the next
+  const CW = 300 * CK, CH = 375 * CK; // a Chalet on the street
   const BACK = -150;              // where the old-town buildings stand
   const FS = 1.05;                // their drawings' scale: a little taller than a Chalet, as on the home page
   const TOPY = BACK - 490 * FS - 60;   // their roofs, and a strip of sky
@@ -60,9 +64,9 @@
     slots.forEach((b, i) => {
       const c = { b, i, x: i * SP, y: STAGGER[i % 3] };
       chalets.push(c);
-      items.push({ x0: c.x - 260, x1: c.x + 260, make: () => makeChalet(c) });
-      items.push({ x0: c.x - 200, x1: c.x - 60, make: () => makeCrate(c.x - 128, c.y + 112, b, i) });
-      if (b) items.push({ x0: c.x + 60, x1: c.x + 200, make: () => makeCrate(c.x + 122, c.y + 100, b, i + 3) });
+      items.push({ x0: c.x - 260 * CK, x1: c.x + 260 * CK, make: () => makeChalet(c) });
+      items.push({ x0: c.x - 200 * CK, x1: c.x - 60, make: () => makeCrate(c.x - 128 * CK, c.y + 112, b, i) });
+      if (b) items.push({ x0: c.x + 60, x1: c.x + 200 * CK, make: () => makeCrate(c.x + 122 * CK, c.y + 100, b, i + 3) });
     });
     // lamps between the Chalets (a pepper tree now and then), string lights from lamp to lamp
     for (let i = -1; i < count; i++) {
