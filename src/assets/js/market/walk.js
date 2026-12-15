@@ -507,6 +507,75 @@
       if (c) me.target = c.x;
     }
 
+    /* ---------- the spotlight: standing still in front of a Chalet for two seconds
+       brings out its products (up to four) in close-up beside it, one after the
+       other, then they go; a tap on them steps inside. Only for Chalets with photos. */
+    const SPOT_WAIT = 2000, SPOT_EACH = 2300;
+    const spotEl = el('div', 'walk-spot walk-ui', {}, '');
+    spotEl.setAttribute('role', 'button');
+    spotEl.setAttribute('aria-hidden', 'true');
+    root.appendChild(spotEl);
+    let still = 0, spotFor = null, shownFor = null, spotT = 0, spotI = 0;
+    const spotItems = (b) => {
+      const out = [];
+      (Array.isArray(b.showcase) ? b.showcase : []).forEach((p) => { if (p.thumb || p.url) out.push({ src: p.url || p.thumb, name: p.name || '', price: p.price || '' }); });
+      (Array.isArray(b.photos) ? b.photos : []).forEach((p) => { if (p && p.url && !out.some((o) => o.src === p.url)) out.push({ src: p.url, name: '', price: '' }); });
+      return out.slice(0, 4);
+    };
+    function hideSpot() {
+      if (!spotFor) return;
+      spotEl.classList.remove('on');
+      spotFor = null;
+    }
+    function showSpot(c) {
+      const items = spotItems(c.b);
+      if (!items.length || !c.node) return;
+      spotFor = c; shownFor = c; spotT = performance.now(); spotI = 0;
+      const grid = reduceMotion.matches;
+      spotEl.classList.toggle('is-grid', grid);
+      spotEl.innerHTML = `<div class="ws-frame">${items.map((it, j) => `<img src="${esc(it.src)}" alt="" decoding="async"${j ? '' : ' class="on"'}>`).join('')}</div>`
+        + `<div class="ws-cap"><span class="ws-name">${esc(items[0].name || c.b.name)}</span><span class="ws-price">${esc(items[0].price)}</span></div>`
+        + (items.length > 1 && !grid ? `<div class="ws-dots">${items.map((_, j) => `<i${j ? '' : ' class="on"'}></i>`).join('')}</div>` : '');
+      spotEl.dataset.n = String(items.length);
+      spotEl._items = items;
+      // beside the Chalet when there is room, otherwise in front of it on the street
+      const R = root.getBoundingClientRect(), cr = c.node.getBoundingClientRect();
+      const W = R.width, size = Math.round(Math.min(250, Math.max(150, W * 0.42)));
+      spotEl.style.width = size + 'px';
+      const chaletW = cr.width * (TH.CHALET.width / TH.CHALET.box);
+      const cx = cr.left - R.left + cr.width / 2;
+      const right = cx + chaletW / 2 + 14, left = cx - chaletW / 2 - 14 - size;
+      let x, y;
+      if (right + size < W - 10) { x = right; y = cr.top - R.top + cr.height * 0.12; }
+      else if (left > 10) { x = left; y = cr.top - R.top + cr.height * 0.12; }
+      else { x = W - size - 10; y = cr.bottom - R.top + 6; } // a phone: on the open street, beside the visitor
+      spotEl.style.left = Math.round(Math.min(W - size - 8, Math.max(8, x))) + 'px';
+      spotEl.style.top = Math.round(Math.max(62, y)) + 'px';
+      void spotEl.offsetWidth;
+      spotEl.classList.add('on');
+    }
+    spotEl.addEventListener('click', (e) => { e.stopPropagation(); if (spotFor && spotFor.b) { const b = spotFor.b; hideSpot(); onOpen(b); } });
+    function spotlight(now, moving) {
+      const calm = entered && near && near.b && !moving && me.target == null && !hold && !keys.size && zoom === 1 && !document.querySelector('dialog[open]');
+      if (!calm) { still = 0; hideSpot(); if (!near) shownFor = null; return; }
+      if (near !== shownFor && !spotFor) {
+        if (!still) still = now;
+        if (now - still > SPOT_WAIT) showSpot(near);
+        return;
+      }
+      if (!spotFor) return;
+      const items = spotEl._items || [];
+      const k = Math.floor((now - spotT) / SPOT_EACH);
+      if (k >= Math.max(1, items.length) + (items.length === 1 ? 1 : 0)) { hideSpot(); return; } // one round, then it goes
+      if (k !== spotI && !reduceMotion.matches && items[k]) {
+        spotI = k;
+        spotEl.querySelectorAll('.ws-frame img').forEach((im, j) => im.classList.toggle('on', j === k));
+        spotEl.querySelectorAll('.ws-dots i').forEach((d, j) => d.classList.toggle('on', j === k));
+        spotEl.querySelector('.ws-name').textContent = items[k].name || spotFor.b.name;
+        spotEl.querySelector('.ws-price').textContent = items[k].price;
+      }
+    }
+
     /* ---------- the loop ---------- */
     let lastT = performance.now(), frame = 0, wasKey = false;
     function place(force, still) {
@@ -551,6 +620,7 @@
       if (!entered) setNear(null);
       else if (!moving) setNear(nearest());
       else if (near && Math.abs(near.x - me.x) > 40) setNear(null);
+      spotlight(now, moving);
 
       for (const g of people) {
         g.x += g.v * dt;
