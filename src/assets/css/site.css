@@ -348,7 +348,7 @@ button { font: inherit; color: inherit; }
 .cs-item img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .cs-tag { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2cqh; padding: 12cqh 4cqw 5cqh; background: linear-gradient(transparent, rgba(30,22,16,.9) 30%); color: #fbf8f2; }
 .cs-name { font: 600 11.5cqh/1.12 var(--body); max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.cs-price { font: 700 13cqh/1 var(--serif); color: #ffd27a; white-space: nowrap; }
+.cs-price { font: 700 13cqh/1.1 var(--serif); color: #ffd27a; max-width: 100%; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .cs-item { transition: none; } }
 
 /* ---------- crowd and ad carriers ---------- */
@@ -984,10 +984,13 @@ a { color: var(--lake); }
 .showcase { margin: 18px 0 6px; padding: 14px 16px 12px; background: var(--accent-soft); border-radius: 2px; }
 .showcase h3 { font-size: 1.15rem; margin-bottom: 10px; }
 .showcase-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 12px; }
-.showcase-grid figure { margin: 0; background: var(--surface); border: 1px solid var(--line); }
+.showcase-grid figure { margin: 0; height: 100%; background: var(--surface); border: 1px solid var(--line); }
 .showcase-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
-.showcase-grid figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; font-size: .88rem; }
+.showcase-grid figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 4px 8px; padding: 6px 8px; font-size: .88rem; }
+.showcase-grid figcaption span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .showcase-grid figcaption strong { font-family: var(--serif); color: var(--accent); white-space: nowrap; }
+/* a long price ("$8 each or 3 for $20") gets its own line under the name */
+.showcase-grid figcaption strong.long { flex: 1 1 100%; white-space: normal; line-height: 1.25; }
 .showcase-admin { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
 .showcase-admin li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .showcase-admin img { width: 52px; height: 52px; object-fit: cover; border: 1px solid var(--line); }
@@ -1051,6 +1054,7 @@ a { color: var(--lake); }
 .profile.inside .showcase-grid figure { border: 0; background: #fbf8f2; padding: 5px; box-shadow: 0 6px 12px rgba(0,0,0,.35); }
 .profile.inside .showcase-grid figcaption { color: #2b2420; }
 .profile.inside .showcase-grid figcaption strong { background: #d9b98a; color: #3b2f25; padding: 1px 6px; border-radius: 2px; }
+.profile.inside .showcase-grid figcaption strong.long { flex: 0 1 auto; padding: 3px 7px; }
 /* the facts on a chalkboard */
 .profile.inside .facts { background: #2f3431; border: 10px solid #8a6644; border-radius: 3px; padding: 16px 20px; box-shadow: 0 10px 20px rgba(0,0,0,.35); color: #f1ede2; }
 .profile.inside .facts dt { color: #ffd27a; }
@@ -1239,9 +1243,9 @@ body[data-page="walk"], body[data-page="chalet"] { overflow: hidden; }
 .walk-spot.is-grid .ws-frame { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .walk-spot.is-grid .ws-frame img { position: static; opacity: 1; transform: none; aspect-ratio: 1; }
 .walk-spot.is-grid[data-n="1"] .ws-frame { grid-template-columns: 1fr; }
-.ws-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; font: 600 .82rem/1.25 var(--sans); color: var(--ink); }
+.ws-cap { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; font: 600 .82rem/1.25 var(--sans); color: var(--ink); }
 .ws-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-price { flex: none; font-weight: 700; color: var(--accent); }
+.ws-price { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 700; color: var(--accent); }
 .ws-price:empty { display: none; }
 .walk-spot.is-grid .ws-cap { display: none; }
 .ws-dots { display: flex; justify-content: center; gap: 5px; margin-top: 5px; }

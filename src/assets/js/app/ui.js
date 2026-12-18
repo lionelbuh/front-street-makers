@@ -82,7 +82,7 @@ function showcaseHtml(b) {
   const until = items[0].ends ? new Date(items[0].ends + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '';
   return `<section class="showcase" aria-labelledby="showcase-title">
     <h3 id="showcase-title">This month on Front Street</h3>
-    <ul class="showcase-grid">${items.map((p) => `<li><figure><img src="${safeHref(p.url)}" alt="${esc(p.name)}" loading="lazy" decoding="async"><figcaption><span>${esc(p.name)}</span>${p.price ? `<strong>${esc(p.price)}</strong>` : ''}</figcaption></figure></li>`).join('')}</ul>
+    <ul class="showcase-grid">${items.map((p) => `<li><figure><img src="${safeHref(p.url)}" alt="${esc(p.name)}" loading="lazy" decoding="async"><figcaption><span>${esc(p.name)}</span>${p.price ? `<strong${String(p.price).length > 7 ? ' class="long"' : ''}>${esc(p.price)}</strong>` : ''}</figcaption></figure></li>`).join('')}</ul>
     ${until ? `<p class="hint">On show until ${esc(until)}. Contact ${esc(b.name)} directly to order.</p>` : ''}
   </section>`;
 }
