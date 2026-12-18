@@ -80,5 +80,90 @@
    1,
    6
   ]
+ },
+ "foreveramber": {
+  "name": "Forever Amber Candles",
+  "short": "Forever Amber",
+  "line": "Small-batch soy candles",
+  "photoOrder": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "quote": "Each candle is thoughtfully hand-poured in small batches, bringing warmth, comfort, and a little magic into your home.",
+  "episode": 4
+ },
+ "covetedcloth": {
+  "name": "Coveted Cloth",
+  "short": "Coveted Cloth",
+  "line": "Curated vintage clothing",
+  "photoOrder": [
+   1,
+   2,
+   4,
+   5
+  ],
+  "quote": "We are a one of a kind boutique!",
+  "episode": 5
+ },
+ "breadyorknot": {
+  "name": "Bready or Knot Challah by Nancy",
+  "short": "Bready or Knot",
+  "line": "Artisanal challah",
+  "photoOrder": [
+   3,
+   1,
+   5,
+   4
+  ],
+  "quote": "Our challah is made with clean ingredients, vegan friendly, made with premium imported flour from Italy…",
+  "episode": 6
+ },
+ "aloha": {
+  "name": "Infused with Aloha",
+  "short": "Infused with Aloha",
+  "line": "Soy candles & wax melts",
+  "photoOrder": [
+   1,
+   4,
+   5
+  ],
+  "quote": "Make and sell soy candles, wax melts, room & linen sprays, car diffusers"
+ },
+ "sydney": {
+  "name": "Sydney’s banners",
+  "short": "Sydney’s banners",
+  "line": "Hand-painted banners",
+  "photoOrder": [
+   5,
+   4,
+   3,
+   6
+  ],
+  "quote": "I make custom hand painted banners for any occasion",
+  "episode": 6
+ },
+ "popoff": {
+  "name": "Popoff Dirty Sodas",
+  "short": "Popoff Dirty Sodas",
+  "line": "Dirty sodas & matchas",
+  "photoOrder": [
+   4,
+   1,
+   3
+  ],
+  "quote": "We are a mother and daughter business who wanted to share our unique taste with the rest of our community."
+ },
+ "radmags": {
+  "name": "Rad Mags",
+  "short": "Rad Mags",
+  "line": "Custom magnets & pins",
+  "photoOrder": [
+   2,
+   4,
+   3
+  ],
+  "quote": "We create custom or themed items such as magnets, pins, keychains, and bottle openers."
  }
 }

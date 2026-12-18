@@ -115,6 +115,56 @@ SCENES.mtm = {
   }
 };
 
+/* ================= NEW CHALET (17 s): a maker who just opened ================= */
+SCENES.newchalet = {
+  dur: 17,
+  async build() {
+    const two = M.name.split(' ').length > 2;
+    v.innerHTML = `
+    <div class="L" id="A"><img class="bleed" src="${P(0)}" style="filter:blur(22px) brightness(.5);transform:scale(1.12)">
+      <div class="mid" style="top:330px"><div id="a1"><span class="band">NEW CHALET</span></div>
+        <div id="a2" style="font:italic 600 48px/1 var(--serif);color:var(--sign);margin-top:30px">Just opened on Front Street</div></div>
+      <div class="mid" style="top:${two ? 740 : 820}px"><div id="a3"><span class="sign">${esc(M.name)}</span></div>
+        <div id="a4" style="margin-top:46px;font:600 52px/1.2 var(--serif);color:#fbf8f2">${esc(M.line)} · ${esc(M.city)}</div>
+        <div id="a5"><span class="handle">${esc(M.handle)}</span></div></div></div>
+    <div class="L" id="B"><img class="bleed" id="bclip">
+      <div class="card" id="b1" style="top:280px"><div class="kick">Welcome to the street</div><div class="t" style="font-size:60px">Stop at their chalet and see what they <em>make</em></div></div></div>
+    <div class="L" id="C">
+      <div class="frame" id="c1" style="left:60px;top:280px;width:620px;height:660px"><div><img src="${P(1)}"></div></div>
+      <div class="frame" id="c2" style="left:420px;top:760px;width:600px;height:640px"><div><img src="${P(2)}"></div></div>
+      <div class="frame" id="c3" style="left:100px;top:1170px;width:560px;height:380px"><div><img src="${P(3)}"></div></div></div>
+    <div class="L" id="D"><img class="bleed" id="dclip">
+      <div class="card" id="d1" style="top:1380px"><div class="t" style="font-size:58px">Step inside their <em>chalet</em></div></div></div>
+    <div class="L end" id="E">
+      <div id="e1" class="kick" style="font-size:28px">New on Front Street</div>
+      <div id="e2" style="font:600 92px/1.08 var(--serif);letter-spacing:-.03em;margin-top:36px">Welcome,<br><em style="color:var(--accent)">${esc(M.short)}</em>!</div>
+      <div id="e3" style="margin-top:30px;font:700 40px/1 var(--body);color:var(--muted)">${esc(M.handle)}</div>
+      <div id="e4" style="margin-top:66px"><span class="url">FrontStreetMakers.com</span></div>
+      <div id="e5" style="margin-top:58px;font:italic 500 46px/1.3 var(--serif);color:var(--muted)">Discover local. Support local.</div>
+      <img id="e6" src="${EMBLEM}" style="width:130px;height:130px;border-radius:50%;margin:54px auto 0"></div>`;
+  },
+  async render(t) {
+    $('#A').style.opacity = win(t, 0, 2.8);
+    $('#a1').style.transform = `translateY(${(1 - back(span(t, 0.05, 0.5))) * -260}px)`;
+    show($('#a2'), span(t, 0.35, 0.75));
+    const k = span(t, 0.6, 1.05); $('#a3').style.opacity = ease(k * 2); $('#a3').style.transform = `scale(${0.8 + 0.2 * back(k)})`;
+    show($('#a4'), span(t, 0.95, 1.35)); show($('#a5'), span(t, 1.15, 1.55));
+    $('#B').style.opacity = win(t, 2.8, 6.0);
+    if (t > 2.5 && t < 6.3) await clipFrame($('#bclip'), `chalet-${M.slug}`, t - 2.55);
+    show($('#b1'), span(t, 3.0, 3.45), 60);
+    $('#C').style.opacity = win(t, 6.0, 8.8);
+    [['#c1', 5.95, -3], ['#c2', 6.45, 2.5], ['#c3', 6.95, -1.5]].forEach(([s, a, r]) => {
+      const k = span(t, a, a + 0.45); const el = $(s);
+      el.style.opacity = ease(k * 1.6); el.style.transform = `rotate(${r + (1 - ease(k)) * 8}deg) scale(${1.25 - 0.25 * ease(k)})`;
+    });
+    $('#D').style.opacity = win(t, 8.8, 14.4);
+    if (t > 8.5 && t < 14.7) await clipFrame($('#dclip'), `inside-${M.slug}`, t - 8.3);
+    show($('#d1'), span(t, 9.6, 10.05), 60);
+    $('#E').style.opacity = span(t, 14.4, 14.65);
+    ['#e1', '#e2', '#e3', '#e4', '#e5', '#e6'].forEach((s, i) => show($(s), span(t, 14.55 + i * 0.15, 14.95 + i * 0.15)));
+  }
+};
+
 /* ================= INTRO, pinned (14 s) ================= */
 SCENES.intro = {
   dur: 14,
@@ -163,11 +213,11 @@ SCENES['story-explore'] = {
   dur: 10,
   async build() {
     v.innerHTML = `<div class="L" id="A" style="opacity:1"><img class="bleed" id="aclip">
-      <div class="card" id="a1" style="top:300px"><div class="kick">Sunday stroll</div><div class="t">Explore the <em>Market</em></div>
+      <div class="card" id="a1" style="top:300px"><div class="kick">${Q.get('kick') || 'Sunday stroll'}</div><div class="t">${Q.get('title') || 'Explore the <em>Market</em>'}</div>
         <div style="margin-top:18px;font:600 40px/1.3 var(--serif);color:var(--muted)">${MARKET.businesses.length} local makers, one street</div></div>
-      <div class="mid" id="a2" style="top:1440px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">Tap the link to walk Front Street ↓</span></div></div>`;
+      <div class="mid" id="a2" style="top:1440px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">${Q.get('tap') || 'Tap the link to walk Front Street'} ↓</span></div></div>`;
   },
-  async render(t) { await clipFrame($('#aclip'), 'street', t * 0.9); show($('#a1'), span(t, 0.2, 0.7), 60); show($('#a2'), span(t, 1.0, 1.5)); }
+  async render(t) { await clipFrame($('#aclip'), Q.get('clip') || 'street', t * (Q.get('clip') ? 1 : 0.9)); show($('#a1'), span(t, 0.2, 0.7), 60); show($('#a2'), span(t, 1.0, 1.5)); }
 };
 
 /* ================= STORY · Tuesday: new products (8 s) ================= */
@@ -176,8 +226,8 @@ SCENES['story-products'] = {
   async build() {
     const items = M.showcase.slice(0, 3);
     v.innerHTML = `<div class="L" id="A" style="opacity:1">
-      <div class="mid" style="top:270px"><div id="a1" class="kick" style="font-size:28px">New in the chalet windows</div>
-        <div id="a2" style="font:600 92px/1.05 var(--serif);letter-spacing:-.03em;margin-top:30px">Fresh from<br><em style="color:var(--accent)">${esc(M.name)}</em></div>
+      <div class="mid" style="top:270px"><div id="a1" class="kick" style="font-size:28px">${Q.get('kick') || 'New in the chalet windows'}</div>
+        <div id="a2" style="font:600 92px/1.05 var(--serif);letter-spacing:-.03em;margin-top:30px">${Q.get('lead') || 'Fresh from'}<br><em style="color:var(--accent)">${esc(M.name)}</em></div>
         <div id="a3" style="margin-top:26px;font:700 42px/1 var(--body);color:var(--muted)">${esc(M.handle)}</div></div>
       ${items.map((p, i) => `<div class="prod" id="p${i}" style="left:${70 + i * 325}px;top:${780 + (i % 2) * 60}px;transform:rotate(${[-2, 1.5, -1][i]}deg)"><img src="${p.thumb || p.url}"><b>${esc(p.name)}</b>${p.price ? `<span>${esc(p.price)}</span>` : ''}</div>`).join('')}
       <div class="mid" id="a4" style="top:1330px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">See them in their chalet ↓</span></div>
@@ -195,11 +245,11 @@ SCENES['story-visit'] = {
   dur: 9,
   async build() {
     v.innerHTML = `<div class="L" id="A" style="opacity:1"><img class="bleed" id="aclip">
-      <div class="card" id="a1" style="top:300px"><div class="kick">Weekend plans?</div><div class="t">Visit the <em>Market</em></div>
-        <div style="margin-top:18px;font:600 40px/1.3 var(--serif);color:var(--muted)">Open every day · free to visit</div></div>
-      <div class="mid" id="a2" style="top:1440px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">Tap the link, the arch is open ↓</span></div></div>`;
+      <div class="card" id="a1" style="top:300px"><div class="kick">${Q.get('kick') || 'Weekend plans?'}</div><div class="t">${Q.get('title') || 'Visit the <em>Market</em>'}</div>
+        <div style="margin-top:18px;font:600 40px/1.3 var(--serif);color:var(--muted)">${Q.get('sub') || 'Open every day · free to visit'}</div></div>
+      <div class="mid" id="a2" style="top:1440px"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 var(--body);padding:20px 30px;border-radius:999px">${Q.get('tap') || 'Tap the link, the arch is open'} ↓</span></div></div>`;
   },
-  async render(t) { await clipFrame($('#aclip'), t < 3.4 ? 'arch' : 'glide', t < 3.4 ? t : (t - 3.4) * 0.55); show($('#a1'), span(t, 0.2, 0.7), 60); show($('#a2'), span(t, 1.0, 1.5)); }
+  async render(t) { if (Q.get('clip')) await clipFrame($('#aclip'), Q.get('clip'), t); else await clipFrame($('#aclip'), t < 3.4 ? 'arch' : 'glide', t < 3.4 ? t : (t - 3.4) * 0.55); show($('#a1'), span(t, 0.2, 0.7), 60); show($('#a2'), span(t, 1.0, 1.5)); }
 };
 
 /* ================= CAROUSEL slides (1080 x 1350, static) ================= */
@@ -209,9 +259,9 @@ SCENES.carousel = {
     v.classList.add('c');
     const slide = Q.get('slide');
     if (slide === 'cover') {
-      v.innerHTML = `<div class="L" style="opacity:1"><img src="clips/street/0130.jpg" style="position:absolute;left:90px;top:520px;width:900px;height:740px;object-fit:cover;object-position:50% 62%;border-radius:450px 450px 0 0;border:10px solid var(--ink)">
+      v.innerHTML = `<div class="L" style="opacity:1"><img src="clips/${Q.get('img') || 'street/0130.jpg'}" style="position:absolute;left:90px;top:520px;width:900px;height:740px;object-fit:cover;object-position:50% ${Q.get('img') ? 40 : 62}%;border-radius:450px 450px 0 0;border:10px solid var(--ink)">
         <div class="mid" style="top:100px"><div class="kick" style="font-size:27px">This week on Front Street</div>
-        <div style="font:600 110px/1 var(--serif);letter-spacing:-.03em;margin-top:32px">Discover your<br>local <em style="color:var(--accent)">market</em></div></div>
+        <div style="font:600 110px/1 var(--serif);letter-spacing:-.03em;margin-top:32px">${Q.get('title') || 'Discover your<br>local <em style="color:var(--accent)">market</em>'}</div></div>
         <div style="position:absolute;right:70px;bottom:28px;font:800 24px var(--body);letter-spacing:.14em;color:var(--muted)">SWIPE →</div></div>`;
     } else if (slide === 'end') {
       v.innerHTML = `<div class="L end" style="opacity:1"><img src="${EMBLEM}" style="width:170px;height:170px;border-radius:50%;margin:0 auto 50px">
