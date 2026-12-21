@@ -87,16 +87,18 @@
       // low planting only, so the old-town buildings stay in view: a lamp, and where a
       // tree once stood, a long wooden planter of low plants at its foot
       items.push({ x0: x - 330, x1: x + 330, make: () => makeLamp(x, 40) });
-      if (tree) items.push({ x0: x - 200, x1: x + 200, make: () => makeBed(x, 66, i) });
+      const feat = SEA && SEA.feature && i >= 0 && i % 2 === 1;
+      if (feat) items.push({ x0: x - 220, x1: x + 220, make: () => makeFeature(x, 72, i) });
+      else if (tree) items.push({ x0: x - 200, x1: x + 200, make: () => makeBed(x, 66, i) });
       if (i < count - 1) items.push({ x0: x, x1: x + SP, make: () => makeFestoon(x, i) });
     }
     // seasonal pots lining the street: along the front edge, and beside the lamps between the Chalets
     if (SEA && SEA.pots) {
       for (let x = -SP; x <= LAST + SP; x += SP) items.push({ x0: x + SP * 0.2 - 90, x1: x + SP * 0.2 + 90, make: () => makePots(x + SP * 0.2, FRONT - 4, Math.round(x / SP) + 20) });
-      for (let i = -1; i < count; i++) { const x = i * SP + SP / 2; items.push({ x0: x + 40, x1: x + 200, make: () => makePots(x + 110, 70, i + 50) }); }
+      for (let i = -1; i < count; i++) { if (SEA.feature && i >= 0 && i % 2 === 1) continue; const x = i * SP + SP / 2; items.push({ x0: x + 40, x1: x + 200, make: () => makePots(x + 110, 70, i + 50) }); }
     }
     // a wooden bench with iron sides now and then, between the Chalets
-    if (SEA) for (let i = 0; i < count; i += 3) { const x = i * SP + SP / 2 - 110; items.push({ x0: x - 80, x1: x + 80, make: () => makeBench(x, 66) }); }
+    if (SEA) for (let i = 0; i < count; i += 3) { if (SEA.feature && i % 2 === 1) continue; const x = i * SP + SP / 2 - 110; items.push({ x0: x - 80, x1: x + 80, make: () => makeBench(x, 66) }); }
     // lamps along the front edge
     for (let x = -SP; x <= LAST + SP; x += SP * 2) items.push({ x0: x - 80, x1: x + 80, make: () => makeLamp(x + SP * 0.75, FRONT) });
     // the old-town buildings along the back, one at a time
@@ -208,6 +210,13 @@
       const g = el('div', 'walk-piece', {});
       at(g, x - 68, y - 126, 136, 132, y);
       g.innerHTML = `<div class="walk-art">${svg('-8 -12 80 78', ell(32, 60, 36, 5, 'fill="rgba(30,20,10,.22)"') + SEA.planter(seed + 1))}</div>`;
+      return g;
+    }
+    function makeFeature(x, y, seed) {
+      // the season's centrepiece between two Chalets (a Christmas tree, citrus trees, a flower cart...)
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 165, y - 330, 330, 334, y);
+      g.innerHTML = `<div class="walk-art">${svg('0 0 300 304', SEA.feature(seed + 3))}</div>`;
       return g;
     }
     function makeBed(x, y, seed) {
@@ -659,6 +668,7 @@
         if (leanFor && (moving || near !== leanFor || zoom !== 1)) { hidePeek(); clearCounter(leanFor); leanFor = null; leanTo = 0; }
         return;
       }
+      if (leanFor && near !== leanFor) { hidePeek(); clearCounter(leanFor); leanFor = null; leanTo = 0; still = 0; } // jumped to another Chalet
       if (!still) still = now;
       if (!leanFor && now - still > LEAN_WAIT && counterItems(near.b).length) {
         leanFor = near; leanK = leanScale(); leanTo = 1;
