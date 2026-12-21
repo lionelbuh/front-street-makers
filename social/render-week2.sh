@@ -10,9 +10,9 @@ cover() { node record.mjs "$1" $W/tmp "$2"; ffmpeg -y -loglevel error -i "$W/tmp
 node record.mjs "type=newchalet&m=breadyorknot" $W/00-new-breadyorknot.mp4;   cover "type=newchalet&m=breadyorknot" 1.8 $W/00-new-breadyorknot-cover.jpg
 node record.mjs "type=mtm&m=foreveramber" $W/01-mtm-foreveramber.mp4;          cover "type=mtm&m=foreveramber" 2 $W/01-mtm-foreveramber-cover.jpg
 node record.mjs "type=story-explore&clip=stroll&kick=$(e 'Holiday shopping')&title=$(e 'Shop small this <em>Christmas</em>')" $W/02-story-stroll.mp4
-node record.mjs "type=mtm&m=covetedcloth" $W/03-mtm-covetedcloth.mp4;          cover "type=mtm&m=covetedcloth" 2 $W/03-mtm-covetedcloth-cover.jpg
+node record.mjs "type=real&m=covetedcloth" $W/03-mtm-covetedcloth.mp4;         cover "type=real&m=covetedcloth" 1.2 $W/03-mtm-covetedcloth-cover.jpg
 node record.mjs "type=story-products&m=foreveramber&kick=$(e 'Last-minute gift ideas')&lead=$(e 'Gifts from')" $W/04-story-gifts.mp4
-node record.mjs "type=mtm&m=sydney" $W/05-mtm-sydney.mp4;                      cover "type=mtm&m=sydney" 2 $W/05-mtm-sydney-cover.jpg
+node record.mjs "type=real&m=sydney" $W/05-mtm-sydney.mp4;                     cover "type=real&m=sydney" 1.2 $W/05-mtm-sydney-cover.jpg
 node record.mjs "type=carousel&slide=cover&img=stroll/0150.jpg&title=$(e 'Three more<br>makers to <em style="color:var(--accent)">meet</em>')" $W/06-carousel-1.png
 node record.mjs "type=carousel&m=aloha&n=1" $W/06-carousel-2.png
 node record.mjs "type=carousel&m=popoff&n=2" $W/06-carousel-3.png

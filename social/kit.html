@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Front Street Makers social kit</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=Young+Serif&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3eee4;--surface:#fbf8f2;--ink:#1c1b19;--muted:#57524a;--accent:#b3121a;--plank:#5e4430;--sign:#efe3c8;
  --serif:'Fraunces',Georgia,serif;--display:'Young Serif',Georgia,serif;--body:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
@@ -28,6 +28,11 @@
 .prod img{width:100%;height:262px;object-fit:cover;display:block}
 .prod b{display:block;font:600 34px/1.15 var(--serif);margin-top:14px}
 .prod span{display:inline-block;margin-top:10px;background:#d9b98a;color:#3b2f25;font:800 34px/1 var(--body);padding:6px 12px;border-radius:3px}
+.ig{display:inline;font:800 62px/1.42 'Inter',var(--body);color:#111;background:#fff;padding:6px 22px;border-radius:14px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ig.s{font:700 38px/1.5 'Inter',var(--body)}
+.ig.d{color:#fff;background:rgba(17,17,17,.82)}
+.igw{position:absolute;left:70px;right:70px;text-align:center}
+.igw div{margin-top:16px}
 </style></head><body><div id="v"></div>
 <script>
 const Q = new URLSearchParams(location.search);
@@ -112,6 +117,48 @@ SCENES.mtm = {
     show($('#d1'), span(t, 8.8, 9.25), 60);
     $('#E').style.opacity = span(t, 10.55, 10.8);
     ['#e1', '#e2', '#e3', '#e4', '#e5', '#e6'].forEach((s, i) => show($(s), span(t, 10.7 + i * 0.15, 11.1 + i * 0.15)));
+  }
+};
+
+/* ================= REAL (photo-led Meet the Makers, ~15 s) =================
+   The maker's own photos full screen, quick cuts, plain Instagram-style text. */
+SCENES.real = {
+  async build() {
+    const ph = (M.photoOrder || [1, 2, 3, 4]).map((i) => M.photos[i - 1]);
+    const beats = M.beats || [];
+    // segments: [photo, seconds, text html]
+    const seg = [];
+    seg.push([ph[0], 2.6, `<div><span class="ig s d">Meet the Makers · No. ${String(M.episode).padStart(2, '0')}</span></div><div><span class="ig">${esc(M.name)}</span></div><div><span class="ig s">${esc(M.city)}</span></div>`]);
+    beats.forEach((b, i) => seg.push([ph[(i + 1) % ph.length], 1.9, b.split('|').map((x, j) => `<div><span class="ig${j ? ' s' : ''}">${esc(x)}</span></div>`).join('')]));
+    seg.push(['CLIP', 2.6, `<div><span class="ig">Their chalet is open</span></div><div><span class="ig s">on Front Street</span></div>`]);
+    seg.push([ph[ph.length > beats.length + 1 ? beats.length + 1 : 0], 3.0, `<div><span class="ig s d">Visit them at the Market</span></div><div><span class="ig">FrontStreetMakers.com</span></div><div><span class="ig s">${esc(M.handle)} · link in bio</span></div>`]);
+    let t = 0; this.seg = seg.map(([src, d, txt]) => { const o = { src, a: t, b: t + d, txt }; t += d; return o; });
+    this.dur = t;
+    v.innerHTML = this.seg.map((g, i) => `<div class="L" id="g${i}">${g.src === 'CLIP'
+      ? `<img class="bleed" id="gclip">`
+      : `<img class="bleed bg" src="${g.src}" style="filter:blur(30px) brightness(.75);transform:scale(1.15)"><img class="fg" src="${g.src}" style="position:absolute;left:0;top:0;width:100%;height:100%">`}
+      <div class="igw" style="top:${i === this.seg.length - 1 ? 1180 : 1210}px">${g.txt}</div></div>`).join('');
+    await Promise.all([...v.querySelectorAll('img.fg')].map((im) => im.decode().catch(() => {})));
+    v.querySelectorAll('img.fg').forEach((im) => {
+      const r = im.naturalWidth / im.naturalHeight;
+      if (r < 0.75) { im.style.objectFit = 'cover'; im.parentNode.querySelector('.bg').style.display = 'none'; }
+      else { im.style.objectFit = 'contain'; im.style.objectPosition = '50% 38%'; im.style.filter = 'drop-shadow(0 20px 40px rgba(0,0,0,.45))'; }
+    });
+  },
+  get durValue() { return this.dur; },
+  async render(t) {
+    for (let i = 0; i < this.seg.length; i++) {
+      const g = this.seg[i], el = $('#g' + i), on = t >= g.a && t < g.b || (i === this.seg.length - 1 && t >= g.a);
+      el.style.opacity = on ? 1 : 0;
+      if (!on) continue;
+      const k = (t - g.a) / (g.b - g.a);
+      const fg = el.querySelector('.fg');
+      // slow push-in, alternating drift, like a phone video edit
+      if (fg) fg.style.transform = `scale(${1.02 + 0.07 * k}) translateX(${(i % 2 ? -1 : 1) * 14 * k}px)`;
+      if (g.src === 'CLIP') await clipFrame($('#gclip'), `chalet-${M.slug}`, (t - g.a) + 0.4);
+      const w = el.querySelector('.igw'), kk = span(t, g.a + 0.12, g.a + 0.32);
+      w.style.opacity = kk; w.style.transform = `scale(${0.92 + 0.08 * ease(kk)})`;
+    }
   }
 };
 
