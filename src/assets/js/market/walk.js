@@ -87,6 +87,13 @@
       items.push({ x0: x - 330, x1: x + 330, make: () => (tree ? makeTree(x, 30, i) : makeLamp(x, 40)) });
       if (i < count - 1) items.push({ x0: x, x1: x + SP, make: () => makeFestoon(x, i) });
     }
+    // seasonal pots lining the street: along the front edge, and beside the lamps between the Chalets
+    if (SEA && SEA.pots) {
+      for (let x = -SP; x <= LAST + SP; x += SP) items.push({ x0: x + SP * 0.2 - 90, x1: x + SP * 0.2 + 90, make: () => makePots(x + SP * 0.2, FRONT - 4, Math.round(x / SP) + 20) });
+      for (let i = -1; i < count; i++) { const x = i * SP + SP / 2; items.push({ x0: x + 40, x1: x + 200, make: () => makePots(x + 110, 70, i + 50) }); }
+    }
+    // a wooden bench with iron sides now and then, between the Chalets
+    for (let i = 0; i < count; i += 3) { const x = i * SP + SP / 2 - 110; items.push({ x0: x - 80, x1: x + 80, make: () => makeBench(x, 66) }); }
     // lamps along the front edge
     for (let x = -SP; x <= LAST + SP; x += SP * 2) items.push({ x0: x - 80, x1: x + 80, make: () => makeLamp(x + SP * 0.75, FRONT) });
     // the old-town buildings along the back, one at a time
@@ -177,6 +184,23 @@
       g.innerHTML = `<div class="walk-art walk-crate">${svg('-4 0 108 92', art)}</div>`;
       return g;
     }
+    function makePots(x, y, seed) {
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 84, y - 108, 168, 112, y);
+      g.innerHTML = `<div class="walk-art">${svg('-10 -10 160 100', SEA.pots(seed))}</div>`;
+      return g;
+    }
+    function makeBench(x, y) {
+      const IR = '#2f4a3c', WD = '#a5683a', WD2 = '#8a5430';
+      let art = ell(60, 58, 62, 5, 'fill="rgba(30,20,10,.22)"');
+      // backrest and seat slats, iron scroll sides
+      art += rect(6, 6, 108, 7, `fill="${WD}"`) + rect(6, 16, 108, 7, `fill="${WD2}"`) + rect(2, 32, 116, 7, `fill="${WD}"`) + rect(4, 40, 112, 4, `fill="${WD2}"`);
+      [8, 112].forEach((sx) => (art += `<path d="M${sx},4 v52 M${sx},34 q${sx < 60 ? -8 : 8},4 ${sx < 60 ? -6 : 6},12 M${sx - 3},56 h6" stroke="${IR}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M${sx},10 q${sx < 60 ? -6 : 6},6 0,12" stroke="${IR}" stroke-width="2.4" fill="none"/>`));
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 66, y - 70, 132, 72, y);
+      g.innerHTML = `<div class="walk-art">${svg('-4 0 128 64', art)}</div>`;
+      return g;
+    }
     function makePlanter(x, y, seed) {
       const g = el('div', 'walk-piece', {});
       at(g, x - 68, y - 126, 136, 132, y);
@@ -233,6 +257,7 @@
       at(g, x, BACK - 30, TILE + 1, 1500, -2000);
       g.innerHTML = `<div class="wg-boards" style="top:0;height:${STREET_TOP - BACK + 30}px"></div>` +
         `<div class="wg-paving" style="top:${STREET_TOP - BACK + 30}px;height:${STREET_BOT - STREET_TOP}px"></div>` +
+        (TH.SEASON && TH.SEASON.dapple ? `<div class="wg-dapple" style="top:${STREET_TOP - BACK + 30}px;height:${STREET_BOT - STREET_TOP}px;opacity:${TH.SEASON.dapple}"></div>` : '') +
         `<div class="wg-curb" style="top:${STREET_BOT - BACK + 30}px;height:22px"></div>` +
         `<div class="wg-boards wg-boards--front" style="top:${STREET_BOT - BACK + 52}px;height:120px"></div>` +
         `<div class="wg-grass" style="top:${STREET_BOT - BACK + 172}px;bottom:0"></div>`;

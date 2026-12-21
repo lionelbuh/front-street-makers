@@ -70,11 +70,48 @@
     return s;
   }
 
+
+  /* ---------- pots along the street (as in a village street lined with plants) ---------- */
+  // a cluster of three terracotta pots, drawn in a 140 x 90 box, ground at y 80
+  function potCluster(plant, seed, potCol = ['#b8643c', '#9a4f2d']) {
+    const P = [[28, 38, 30], [78, 30, 24], [116, 22, 18]]; // cx, width, height
+    let s = ell(70, 82, 70, 7, 'fill="rgba(30,20,10,.22)"');
+    P.forEach(([cx, w, h], k) => {
+      const top = 80 - h;
+      s += plant(cx, top, w, seed * 7 + k, k);
+      s += `<path d="M${cx - w / 2},${top} h${w} l-${n(w * 0.14)},${h} h-${n(w * 0.72)} Z" fill="${potCol[0]}"/><rect x="${n(cx - w / 2 - 2)}" y="${top - 4}" width="${w + 4}" height="7" rx="1.5" fill="${potCol[1]}"/><path d="M${n(cx - w / 2 + 3)},${top + 4} v${h - 6}" stroke="rgba(255,255,255,.12)" stroke-width="3"/>`;
+    });
+    return s;
+  }
+  const bush = (greens, blooms, bloomSize = 3, count = 9) => (cx, top, w, seed) =>
+    tuft(cx, top + 2, greens, seed, w * 1.15, 18, w * 0.2) + (blooms ? flowers(cx, top - w * 0.12, blooms, seed + 1, w * 1.05, count, bloomSize) : '');
+  function boxBall(cx, top, w, seed) {
+    return circ(cx, top - w * 0.42, w * 0.5, 'fill="#4f6a3c"') + tuft(cx, top - w * 0.2, ['#5f7d47', '#45603a'], seed, w * 0.8, 10, w * 0.14) + ell(cx - w * 0.15, top - w * 0.6, w * 0.16, w * 0.1, 'fill="rgba(255,255,255,.12)"');
+  }
+  function tulips(cols) {
+    return (cx, top, w, seed) => {
+      const r = rng(seed); let s = '';
+      for (let i = 0; i < 6; i++) {
+        const x = cx + (r() - 0.5) * w * 0.8, h = w * (0.55 + r() * 0.35), c = cols[i % cols.length];
+        s += `<path d="M${n(x)},${top} q${n((r() - 0.5) * 6)},-${n(h / 2)} 0,-${n(h)}" stroke="#5f8a45" stroke-width="2" fill="none"/>`;
+        s += `<path d="M${n(x - 4)},${n(top - h)} q0,-8 4,-9 q4,1 4,9 q-4,3 -8,0 Z" fill="${c}"/>`;
+      }
+      return s + tuft(cx, top + 2, ['#6f9a52', '#5f8a45'], seed + 3, w, 6, w * 0.14);
+    };
+  }
+  function grass(cx, top, w, seed, col = '#b8a36a') {
+    const r = rng(seed); let s = '';
+    for (let i = 0; i < 12; i++) s += `<path d="M${n(cx + (r() - 0.5) * w * 0.4)},${top} q${n((r() - 0.5) * w)},-${n(w * 0.6)} ${n((r() - 0.5) * w * 1.2)},-${n(w * (0.8 + r() * 0.5))}" stroke="${col}" stroke-width="1.8" fill="none"/>`;
+    return s;
+  }
+  const fir = (cx, top, w) => firTree(cx, top + 4).replace(/^/, '');
+
   /* ---------- the five themes ---------- */
   const THEMES = {
     /* January to March: fresh, light, minimal */
     fresh: {
       id: 'fresh', eaveLights: false, label: 'Fresh Village', months: 'January to March',
+      pots: (seed) => potCluster((cx, top, w, sd, k) => k === 0 ? boxBall(cx, top, w, sd) : bush(['#5f7f4a', '#77955c'], ['#ffffff', '#f4efe2'], 2.4, 5)(cx, top, w, sd), seed),
       sky: ['#5d9fd6', '#9cc8ea', '#d4e8f2', '#eef2e8'], grass: '#93ad6c', paving: '#d6cbb6', boards: '#a3835f',
       light: 'linear-gradient(180deg, rgba(235,244,252,.16), rgba(255,255,255,.05) 55%, transparent)',
       tree: { greens: ['#6f8a4e', '#82995a', '#97ab6a', '#5e7744'], strand: '#7d9459' },
@@ -86,6 +123,7 @@
     /* April to June: flowers, window boxes, soft pastels */
     spring: {
       id: 'spring', eaveLights: false, label: 'Spring Market', months: 'April to June',
+      pots: (seed) => potCluster((cx, top, w, sd, k) => k === 1 ? tulips(['#f2a7bb', '#f6d48a', '#ffffff', '#c9b6e4'])(cx, top, w, sd) : bush(['#6f9a52', '#5f8a45'], ['#f0a7bb', '#f8d5de', '#ffffff', '#c4b1e2'], 3, 10)(cx, top, w, sd), seed),
       sky: ['#4a9ad8', '#8cc5ee', '#cfe7f5', '#f1f3e4'], grass: '#8fb35f', paving: '#d8ccb4', boards: '#a3835f',
       light: 'radial-gradient(120% 90% at 70% -10%, rgba(255,244,222,.16), transparent 65%)',
       tree: { greens: ['#6f9450', '#86a85e', '#9cbc72', '#5f8045'], strand: '#86a85e', blossom: ['#f1c3cf', '#f8dde4', '#fdf3f5'] },
@@ -97,6 +135,7 @@
     /* July to September: California sun, terracotta, sage, olive */
     summer: {
       id: 'summer', eaveLights: false, label: 'California Summer Market', months: 'July to September',
+      pots: (seed) => potCluster((cx, top, w, sd, k) => k === 0 ? bush(['#5d7a3e', '#6f8a4a'], ['#c2367a', '#d6478c', '#e8609e'], 3.4, 16)(cx, top, w, sd) : k === 1 ? bush(['#6a8a45', '#5a7a3a'], ['#d8452f', '#e8653d', '#f08a5a'], 3, 9)(cx, top, w, sd) : tuft(cx, top + 2, ['#8a7fb8', '#9d93c6'], sd, w, 12, w * 0.16), seed),
       sky: ['#2e8fd6', '#73bdea', '#c6e6f3', '#f4ecd6'], grass: '#b3ad6a', paving: '#ddcdb0', boards: '#ab865c',
       light: 'radial-gradient(120% 100% at 85% -15%, rgba(255,206,120,.30), rgba(255,196,110,.10) 55%, transparent 85%)',
       tree: { greens: ['#7d8a5a', '#909c69', '#a2aa78', '#6d7a4f'], strand: '#8f9a68' },
@@ -109,6 +148,7 @@
     /* October and November: warm wood, foliage, pumpkins */
     autumn: {
       id: 'autumn', label: 'Autumn Village', months: 'October and November',
+      pots: (seed) => potCluster((cx, top, w, sd, k) => k === 2 ? grass(cx, top, w, sd) : bush(['#6e6a3a', '#5a5a32'], k ? ['#e0a53e', '#e8c25a'] : ['#c8692a', '#b5482c', '#d98a38'], 3, 14)(cx, top, w, sd), seed) + pumpkin(132, 82, 20, '#d07a32'),
       sky: ['#4c8fca', '#93bfe0', '#e3d9c4', '#efd9b4'], grass: '#a3a067', paving: '#d3c3a6', boards: '#9a7550',
       light: 'radial-gradient(120% 100% at 80% -15%, rgba(255,170,90,.28), rgba(220,130,60,.12) 55%, rgba(160,90,40,.06))',
       tree: { greens: ['#b8743a', '#c9963f', '#8f6a32', '#7d7a44', '#a85a2e', '#6e7445'], strand: '#9a7a3c' },
@@ -121,6 +161,7 @@
     /* December: the Christmas market as it is today */
     christmas: {
       id: 'christmas', label: 'Christmas Market', months: 'December',
+      pots: (seed) => potCluster((cx, top, w, sd, k) => k === 0 ? firTree(cx, top + 2) : bush(['#3f6a42', '#4d7a4c'], k === 1 ? ['#b5302a', '#c8413a'] : ['#ffffff', '#f2efe6'], 3.2, 8)(cx, top, w, sd), seed, ['#7a3a2c', '#5e2c22']),
       sky: ['#3f86c8', '#86b8e0', '#cfe2ee', '#eef0ea'], grass: '#7f9a62', paving: null, boards: null, light: 'linear-gradient(180deg, rgba(215,230,245,.12), transparent 60%)',
       tree: null,
       eaves: (canopy) => {
