@@ -905,10 +905,17 @@
     // fir garland with red bows and bulbs along the eaves
     let gar = 'M22,118', bul = '', bulG = '';
     for (let i = 0; i < 4; i++) gar += ` q24.5,16 49,0`;
-    if (!canopy) s += `<path d="${gar}" stroke="#2f5a37" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${gar}" stroke="#4a7a50" stroke-width="3" stroke-dasharray="3 4" fill="none"/>`;
-    if (!canopy) [22, 71, 120, 169, 218].forEach((x) => (s += `<path d="M${x - 7},114 l7,5 l7,-5 l-2,9 l-5,-4 l-5,4 Z" fill="#b5302a"/>`));
-    for (let i = 0; i < 8; i++) { const x = 34 + i * 24.5, y = 126 + (i % 2 ? 2 : 6); bul += ell(x, y, 3, 4, 'fill="#f4ecd2"'); bulG += circ(x, y, 12, 'fill="url(#halo)"') + ell(x, y, 2.8, 3.8, 'fill="#fff1c9"'); }
-    s += bul + `<g class="chalet-glow">${bulG}</g>`;
+    // the seasonal decoration along the eaves (season.js), else the December garland
+    const SEA = TH.SEASON;
+    if (SEA) s += SEA.eaves(canopy);
+    else {
+      if (!canopy) s += `<path d="${gar}" stroke="#2f5a37" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${gar}" stroke="#4a7a50" stroke-width="3" stroke-dasharray="3 4" fill="none"/>`;
+      if (!canopy) [22, 71, 120, 169, 218].forEach((x) => (s += `<path d="M${x - 7},114 l7,5 l7,-5 l-2,9 l-5,-4 l-5,4 Z" fill="#b5302a"/>`));
+    }
+    if (!SEA || SEA.eaveLights !== false) {
+      for (let i = 0; i < 8; i++) { const x = 34 + i * 24.5, y = 126 + (i % 2 ? 2 : 6); bul += ell(x, y, 3, 4, 'fill="#f4ecd2"'); bulG += circ(x, y, 12, 'fill="url(#halo)"') + ell(x, y, 2.8, 3.8, 'fill="#fff1c9"'); }
+      s += bul + `<g class="chalet-glow">${bulG}</g>`;
+    }
     // hanging blade sign: a wrought-iron bracket and a round board with the type's pictogram
     s += `<path d="M216,128 h30 M222,128 q10,10 20,0" stroke="#3a3632" stroke-width="2.6" fill="none"/><path d="M234,128 v8 M246,128 v8" stroke="#3a3632" stroke-width="1.4"/>`;
     s += `<g class="blade"><circle cx="240" cy="156" r="20" fill="#efe3c8" stroke="#5a4130" stroke-width="3.4"/><g transform="translate(240,157)">${ICONS[icon]}</g></g>`;

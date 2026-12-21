@@ -1165,6 +1165,7 @@ body[data-page="walk"], body[data-page="chalet"] { overflow: hidden; }
 .walk { --wk-boards: #9c7c5a; --wk-grass: #8aa463; --wk-curb: #b9ab94; --wk-paving: var(--promenade); }
 .walk[data-scene="evening"] { --wk-boards: #5c4936; --wk-grass: #4b5a3a; --wk-curb: #6e665a; --wk-paving: #8f8270; }
 .walk-stage { position: absolute; inset: 0; overflow: hidden; }
+.walk-season-light { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .walk-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
 .walk-world > * { position: absolute; left: 0; top: 0; }
 .walk-piece { pointer-events: none; }

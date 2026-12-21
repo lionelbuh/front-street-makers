@@ -436,7 +436,8 @@
     const cx = x + w / 2;
     const top = opts.top || 190;
     let s = `<path d="M${n(cx - 10)},${BASE + 4} C${n(cx - 6)},${BASE - 60} ${n(cx - 16)},${BASE - 120} ${n(cx - 30)},${top + 90} L${n(cx - 20)},${top + 86} C${n(cx - 4)},${BASE - 130} ${n(cx + 2)},${BASE - 80} ${n(cx + 8)},${BASE - 60} C${n(cx + 18)},${BASE - 130} ${n(cx + 34)},${top + 110} ${n(cx + 44)},${top + 96} L${n(cx + 50)},${top + 104} C${n(cx + 30)},${BASE - 110} ${n(cx + 14)},${BASE - 40} ${n(cx + 12)},${BASE + 4} Z" fill="#5d4a3a"/>`;
-    const greens = ['#58683f', '#6b7c4b', '#7f8f58', '#4a5a37'];
+    const ST = window.TH && TH.SEASON && TH.SEASON.tree;
+    const greens = (ST && ST.greens) || ['#58683f', '#6b7c4b', '#7f8f58', '#4a5a37'];
     for (let i = 0; i < 46; i++) {
       const a = r() * Math.PI * 2, rad = r();
       const ex = cx + Math.cos(a) * rad * w * 0.44;
@@ -446,7 +447,12 @@
     // weeping strands (California pepper tree)
     for (let i = 0; i < 14; i++) {
       const sx = cx - w * 0.42 + r() * w * 0.84, sy = top + 90 + r() * 30;
-      s += `<path d="M${n(sx)},${n(sy)} q${n(-4 + r() * 8)},30 ${n(-2 + r() * 4)},${n(40 + r() * 30)}" stroke="#6b7c4b" stroke-width="${n(5 + r() * 4)}" fill="none" stroke-linecap="round"/>`;
+      s += `<path d="M${n(sx)},${n(sy)} q${n(-4 + r() * 8)},30 ${n(-2 + r() * 4)},${n(40 + r() * 30)}" stroke="${(ST && ST.strand) || '#6b7c4b'}" stroke-width="${n(5 + r() * 4)}" fill="none" stroke-linecap="round"/>`;
+    }
+    // spring blossom
+    if (ST && ST.blossom) for (let i = 0; i < 150; i++) {
+      const a = r() * Math.PI * 2, rad = r();
+      s += circ(cx + Math.cos(a) * rad * w * 0.42, top + 66 + Math.sin(a) * rad * 64 - (1 - rad) * 18, 1.6 + r() * 1.8, `fill="${ST.blossom[i % ST.blossom.length]}"`);
     }
     return s;
   }

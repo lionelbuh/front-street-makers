@@ -39,6 +39,14 @@
     if (!stage || !TH.SCENE_KIT || !TH.renderChalet) return null;
     const K = TH.SCENE_KIT;
     const { n, rect, circ, ell } = K;
+    // the seasonal atmosphere (season.js): sky, ground colours and light
+    const SEA = TH.SEASON || null;
+    if (SEA && root.dataset.scene !== 'evening') {
+      if (SEA.sky) SEA.sky.forEach((c, k) => root.style.setProperty(`--sky-${k + 1}`, c));
+      if (SEA.grass) root.style.setProperty('--wk-grass', SEA.grass);
+      if (SEA.paving) root.style.setProperty('--wk-paving', SEA.paving);
+      if (SEA.boards) root.style.setProperty('--wk-boards', SEA.boards);
+    }
 
     const defs = `<defs><pattern id="ent-planks" width="22" height="18" patternUnits="userSpaceOnUse"><rect width="1.5" height="18" fill="rgba(40,25,15,.25)"/></pattern>
       <pattern id="clap" width="40" height="10" patternUnits="userSpaceOnUse"><rect y="8.6" width="40" height="1.4" fill="rgba(40,25,15,.16)"/><rect y="0" width="40" height="1" fill="rgba(255,255,255,.10)"/></pattern>
@@ -53,6 +61,7 @@
     stage.innerHTML = '';
     const world = el('div', 'walk-world', {});
     stage.appendChild(world);
+    if (SEA && SEA.light) { const lt = document.createElement('div'); lt.className = 'walk-season-light'; lt.style.background = SEA.light; stage.appendChild(lt); }
 
     /* ---------- the plan: every piece and where it stands ---------- */
     const items = [];       // { x0, x1, make }
@@ -68,6 +77,8 @@
       items.push({ x0: c.x - 260 * CK, x1: c.x + 260 * CK, make: () => makeChalet(c) });
       items.push({ x0: c.x - 200 * CK, x1: c.x - 60, make: () => makeCrate(c.x - 128 * CK, c.y + 112, b, i) });
       if (b) items.push({ x0: c.x + 60, x1: c.x + 200 * CK, make: () => makeCrate(c.x + 122 * CK, c.y + 100, b, i + 3) });
+      // seasonal planters at the Chalet's front corners
+      if (b && SEA && SEA.planter) [-1, 1].forEach((side) => items.push({ x0: c.x + side * CW / 2 - 60, x1: c.x + side * CW / 2 + 60, make: () => makePlanter(c.x + side * (CW / 2 - 14), c.y + 16, i * 2 + (side > 0 ? 1 : 0)) }));
     });
     // lamps between the Chalets (a pepper tree now and then), string lights from lamp to lamp
     for (let i = -1; i < count; i++) {
@@ -166,12 +177,18 @@
       g.innerHTML = `<div class="walk-art walk-crate">${svg('-4 0 108 92', art)}</div>`;
       return g;
     }
+    function makePlanter(x, y, seed) {
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 68, y - 126, 136, 132, y);
+      g.innerHTML = `<div class="walk-art">${svg('-8 -12 80 78', ell(32, 60, 36, 5, 'fill="rgba(30,20,10,.22)"') + SEA.planter(seed + 1))}</div>`;
+      return g;
+    }
     function makeLamp(x, y) {
       K.resetLights();
       const lamp = K.twinLamp(60, 430, 60);
       const g = el('div', 'walk-piece', {});
       at(g, x - 78, y - 559, 156, 559, y);
-      g.innerHTML = `<div class="walk-art">${svg('0 0 120 430', ell(60, 428, 34, 7, 'fill="rgba(30,20,10,.25)"') + lamp)}</div><div class="walk-glow">${svg('0 0 120 430', K.lights())}</div>`;
+      g.innerHTML = `<div class="walk-art">${svg('0 0 120 430', ell(60, 428, 34, 7, 'fill="rgba(30,20,10,.25)"') + lamp + (SEA && SEA.lamp ? SEA.lamp(Math.round(x) % 97) : ''))}</div><div class="walk-glow">${svg('0 0 120 430', K.lights())}</div>`;
       return g;
     }
     function makeTree(x, y, i) {
@@ -184,7 +201,14 @@
       // from one lamp head to the next, above the Chalets
       const sag = 54 + (i % 3) * 14, W = SP, H = 130;
       let cord = `<path d="M0,10 Q${W / 2},${10 + 2 * sag} ${W},10" stroke="#2d2a26" stroke-width="2.4" fill="none"/>`, glow = '';
-      for (let j = 1; j < 9; j++) {
+      const bunting = SEA && SEA.festoon === 'bunting';
+      if (bunting) for (let j = 0; j < 22; j++) {
+        // small cotton flags in soft colours instead of bulbs
+        const t0 = (j + 0.2) / 22, t1 = (j + 0.8) / 22, tm = (t0 + t1) / 2;
+        const yq = (t) => (1 - t) * (1 - t) * 10 + 2 * t * (1 - t) * (10 + 2 * sag) + t * t * 10;
+        cord += `<path d="M${n(t0 * W)},${n(yq(t0) + 1)} L${n(t1 * W)},${n(yq(t1) + 1)} L${n(tm * W)},${n(yq(tm) + 20)} Z" fill="${SEA.bunting[j % SEA.bunting.length]}" stroke="rgba(60,45,30,.25)" stroke-width=".8"/>`;
+      }
+      if (!bunting) for (let j = 1; j < 9; j++) {
         const t = j / 9, bx = t * W, by = (1 - t) * (1 - t) * 10 + 2 * t * (1 - t) * (10 + 2 * sag) + t * t * 10;
         cord += `<path d="M${n(bx)},${n(by)} v7" stroke="#2d2a26" stroke-width="1.6"/>` + ell(bx, by + 13, 5, 7, 'class="bulb"');
         glow += circ(bx, by + 13, 24, 'fill="url(#halo)"') + ell(bx, by + 13, 4.6, 6.5, 'fill="#fff1c9"');
@@ -269,7 +293,7 @@
         a.innerHTML = `<svg viewBox="${shape.minX} ${shape.top} ${shape.maxX - shape.minX} ${shape.bottom - shape.top}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="figure">${shape.svg}</g></svg>`;
         a.style.width = n(w) + 'px'; a.style.height = n(h) + 'px';
         world.appendChild(a);
-        people.push({ node: a, w, h, x: kind === 'sign' ? 380 : 1500, y: kind === 'sign' ? 420 : 340, v: reduceMotion.matches ? 0 : kind === 'sign' ? 42 : -50, r: C.rng(60 + i) });
+        people.push({ node: a, w, h, x: kind === 'sign' ? 380 : 1500, y: kind === 'sign' ? 420 : 340, v: reduceMotion.matches ? 0 : kind === 'sign' ? 42 : -50, speed: kind === 'sign' ? 42 : 50, ad: true, r: C.rng(60 + i) });
       });
     }
 
@@ -577,7 +601,7 @@
     }
 
     /* ---------- the loop ---------- */
-    let lastT = performance.now(), frame = 0, wasKey = false;
+    let lastT = performance.now(), frame = 0, wasKey = false, adRound = 0;
     function place(force, still) {
       const want = Math.min(X1 - viewW, Math.max(X0, me.x - viewW * 0.45));
       if (!still) camX = force ? want : camX + (want - camX) * 0.12;
@@ -622,10 +646,28 @@
       else if (near && Math.abs(near.x - me.x) > 40) setNear(null);
       spotlight(now, moving);
 
+      // the two sponsor carriers come in from opposite sides and cross mid-street:
+      // once one has left the view and the other is out of sight too, both come back,
+      // one from each side, timed to meet in the middle (sides swap every time)
+      const ads = people.filter((g) => g.ad && g.v);
+      if (ads.length === 2) {
+        const out = (g) => g.x < camX - 700 || g.x > camX + viewW + 700;
+        const seen = (g) => g.x > camX - 150 && g.x < camX + viewW + 150;
+        if (ads.some(out) && !ads.some(seen)) {
+          adRound++;
+          const mid = camX + viewW / 2, T = (viewW / 2 + 300) / Math.min(...ads.map((g) => g.speed));
+          ads.forEach((g, k) => {
+            const fromLeft = (k + adRound) % 2 === 0;
+            g.x = fromLeft ? mid - g.speed * T : mid + g.speed * T;
+            g.v = fromLeft ? g.speed : -g.speed;
+          });
+        }
+      }
       for (const g of people) {
         g.x += g.v * dt;
+        if (g.ad) { /* placed above */ }
         // strollers who leave the view come back in from the other side, spread out
-        if (g.x < camX - 700) { g.x = camX + viewW + 300 + g.r() * 900; g.v = -Math.abs(g.v); }
+        else if (g.x < camX - 700) { g.x = camX + viewW + 300 + g.r() * 900; g.v = -Math.abs(g.v); }
         else if (g.x > camX + viewW + 700) { g.x = camX - 300 - g.r() * 900; g.v = Math.abs(g.v); }
         g.node.classList.toggle('walker--left', g.v < 0);
         g.node.style.transform = `translate3d(${n(g.x - g.w / 2)}px,${n(g.y - g.h)}px,0)`;
