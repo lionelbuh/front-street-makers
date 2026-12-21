@@ -93,7 +93,7 @@
       for (let i = -1; i < count; i++) { const x = i * SP + SP / 2; items.push({ x0: x + 40, x1: x + 200, make: () => makePots(x + 110, 70, i + 50) }); }
     }
     // a wooden bench with iron sides now and then, between the Chalets
-    for (let i = 0; i < count; i += 3) { const x = i * SP + SP / 2 - 110; items.push({ x0: x - 80, x1: x + 80, make: () => makeBench(x, 66) }); }
+    if (SEA) for (let i = 0; i < count; i += 3) { const x = i * SP + SP / 2 - 110; items.push({ x0: x - 80, x1: x + 80, make: () => makeBench(x, 66) }); }
     // lamps along the front edge
     for (let x = -SP; x <= LAST + SP; x += SP * 2) items.push({ x0: x - 80, x1: x + 80, make: () => makeLamp(x + SP * 0.75, FRONT) });
     // the old-town buildings along the back, one at a time
