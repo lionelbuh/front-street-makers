@@ -162,6 +162,33 @@ SCENES.real = {
   }
 };
 
+/* ================= STORY, photo-led: a maker's products full screen (~10 s) ================= */
+SCENES['story-real'] = {
+  async build() {
+    const items = (M.showcase || []).slice(0, 4);
+    const D = [2.6, 2.1, 2.1, 3.2];
+    let t = 0; this.seg = items.map((p, i) => { const o = { p, a: t, b: t + D[i] }; t += D[i]; return o; });
+    this.dur = t;
+    v.innerHTML = this.seg.map((g, i) => `<div class="L" id="g${i}">
+      <img class="bleed bg" src="${g.p.url}" style="filter:blur(30px) brightness(.75);transform:scale(1.15)">
+      <img class="fg" src="${g.p.url}" style="position:absolute;left:80px;top:520px;width:920px;height:800px;object-fit:contain;filter:drop-shadow(0 20px 40px rgba(0,0,0,.45))">
+      <div class="igw" style="top:250px">${i ? '' : `<div><span class="ig s d">${esc(Q.get('kick') || 'Last-minute gift ideas')}</span></div><div><span class="ig">${esc(M.name)}</span></div><div><span class="ig s">${esc(M.handle)}</span></div>`}</div>
+      <div class="igw" style="top:1340px"><div><span class="ig">${esc(g.p.name)}</span></div>${g.p.price ? `<div><span class="ig s d">${esc(g.p.price)}</span></div>` : ''}</div></div>`).join('')
+      + `<div class="mid" id="tap" style="top:1580px;opacity:0"><span style="display:inline-block;background:var(--ink);color:#fbf8f2;font:700 40px/1 'Inter',var(--body);padding:20px 30px;border-radius:999px">${esc(Q.get('tap') || 'See them in their chalet')} ↓</span></div>`;
+    await Promise.all([...v.querySelectorAll('img.fg')].map((im) => im.decode().catch(() => {})));
+  },
+  async render(t) {
+    this.seg.forEach((g, i) => {
+      const el = $('#g' + i), on = (t >= g.a && t < g.b) || (i === this.seg.length - 1 && t >= g.a);
+      el.style.opacity = on ? 1 : 0; if (!on) return;
+      const k = (t - g.a) / (g.b - g.a);
+      el.querySelector('.fg').style.transform = `scale(${1.02 + 0.07 * k}) translateX(${(i % 2 ? -1 : 1) * 14 * k}px)`;
+      el.querySelectorAll('.igw').forEach((w, j) => { const kk = i && !j ? 1 : span(t, g.a + 0.12 + j * 0.25, g.a + 0.32 + j * 0.25); w.style.opacity = kk; w.style.transform = `scale(${0.92 + 0.08 * ease(kk)})`; });
+    });
+    show($('#tap'), span(t, 1.0, 1.4));
+  }
+};
+
 /* ================= NEW CHALET (17 s): a maker who just opened ================= */
 SCENES.newchalet = {
   dur: 17,
