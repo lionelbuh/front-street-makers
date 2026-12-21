@@ -391,7 +391,7 @@
     }
     function chooseChalet(c) {
       if (!entered) { start(); return; }
-      if (c === near && Math.abs(c.x - me.x) < 40) { c.b ? onOpen(c.b) : onOpenFree(); return; }
+      if (c === near && Math.abs(c.x - me.x) < 40) { c.b ? enterChalet(c) : onOpenFree(); return; }
       walkTo(c.x);
     }
     function walkTo(x) { me.target = Math.min(LAST + 300, Math.max(-560, x)); }
@@ -481,7 +481,7 @@
         const d = drag;
         d.timer = setTimeout(() => {
           if (drag !== d || d.moved) return;
-          const meScreen = tx + (me.x - camX) * s * zoom;
+          const meScreen = shown.x + me.x * shown.k;
           d.holding = true;
           d.dir = e.clientX >= meScreen ? 1 : -1;
           moveFrom = me.target == null ? me.x : me.target;
@@ -579,88 +579,157 @@
       if (c) me.target = c.x;
     }
 
-    /* ---------- the spotlight: standing still in front of a Chalet for two seconds
-       brings out its products (up to four) in close-up beside it, one after the
-       other, then they go; a tap on them steps inside. Only for Chalets with photos. */
-    const SPOT_WAIT = 2000, SPOT_EACH = 2300;
-    const spotEl = el('div', 'walk-spot walk-ui', {}, '');
-    spotEl.setAttribute('role', 'button');
-    spotEl.setAttribute('aria-hidden', 'true');
-    root.appendChild(spotEl);
-    let still = 0, spotFor = null, shownFor = null, spotT = 0, spotI = 0;
-    const spotItems = (b) => {
+    /* ---------- at the counter: standing still in front of a Chalet for a moment,
+       the view leans in towards it and its products are set out on the counter,
+       each with its price tag; a tap on one shows it big. Walking on steps back.
+       ---------- through the door: "Visit Chalet" walks in through the opening
+       before the inside appears, and leaving comes back out to the same spot. */
+    const LEAN_WAIT = 1100;
+    let still = 0, leanFor = null, lean = 0, leanTo = 0, leanK = 1;
+    let dive = 0, diveTo = 0, diveFor = null, diveDone = null, diveAt = null;
+    const door = el('div', 'walk-door', {}, '');
+    root.appendChild(door);
+    const peek = el('div', 'walk-peek walk-ui', {}, '');
+    peek.hidden = true;
+    root.appendChild(peek);
+    const counterItems = (b) => {
       const out = [];
-      (Array.isArray(b.showcase) ? b.showcase : []).forEach((p) => { if (p.thumb || p.url) out.push({ src: p.url || p.thumb, name: p.name || '', price: p.price || '' }); });
-      (Array.isArray(b.photos) ? b.photos : []).forEach((p) => { if (p && p.url && !out.some((o) => o.src === p.url)) out.push({ src: p.url, name: '', price: '' }); });
+      (Array.isArray(b.showcase) ? b.showcase : []).forEach((p) => { if (p.thumb || p.url) out.push({ src: p.url || p.thumb, thumb: p.thumb || p.url, name: p.name || '', price: p.price || '' }); });
+      if (out.length < 2) (Array.isArray(b.photos) ? b.photos : []).forEach((p) => { if (p && p.url && !out.some((o) => o.src === p.url)) out.push({ src: p.url, thumb: p.url, name: '', price: '' }); });
       return out.slice(0, 4);
     };
-    function hideSpot() {
-      if (!spotFor) return;
-      spotEl.classList.remove('on');
-      spotFor = null;
+    function setCounter(c) {
+      if (!c || !c.node || c.node.querySelector('.chalet-counter')) return;
+      const items = counterItems(c.b);
+      if (!items.length) return;
+      const box = el('span', 'chalet-counter', {}, items.map((it, j) => `<span class="cc-item" data-i="${j}" style="--d:${j * 90}ms;--r:${[-2.5, 1.5, -1, 2][j]}deg"><span class="cc-photo"><img src="${esc(it.thumb)}" alt="" decoding="async"></span>${it.price ? `<span class="cc-tag">${esc(it.price)}</span>` : ''}</span>`).join(''));
+      box.dataset.n = String(items.length);
+      box._items = items;
+      box.addEventListener('click', (e) => {
+        const t = e.target.closest('.cc-item');
+        e.stopPropagation();
+        if (t) showPeek(c, items, Number(t.dataset.i));
+        else chooseChalet(c);
+      });
+      c.node.appendChild(box);
+      void box.offsetWidth;
+      c.node.classList.add('is-counter');
     }
-    function showSpot(c) {
-      const items = spotItems(c.b);
-      if (!items.length || !c.node) return;
-      spotFor = c; shownFor = c; spotT = performance.now(); spotI = 0;
-      const grid = reduceMotion.matches;
-      spotEl.classList.toggle('is-grid', grid);
-      spotEl.innerHTML = `<div class="ws-frame">${items.map((it, j) => `<img src="${esc(it.src)}" alt="" decoding="async"${j ? '' : ' class="on"'}>`).join('')}</div>`
-        + `<div class="ws-cap"><span class="ws-name">${esc(items[0].name || c.b.name)}</span><span class="ws-price">${esc(items[0].price)}</span></div>`
-        + (items.length > 1 && !grid ? `<div class="ws-dots">${items.map((_, j) => `<i${j ? '' : ' class="on"'}></i>`).join('')}</div>` : '');
-      spotEl.dataset.n = String(items.length);
-      spotEl._items = items;
-      // beside the Chalet when there is room, otherwise in front of it on the street
-      const R = root.getBoundingClientRect(), cr = c.node.getBoundingClientRect();
-      const W = R.width, size = Math.round(Math.min(250, Math.max(150, W * 0.42)));
-      spotEl.style.width = size + 'px';
-      const chaletW = cr.width * (TH.CHALET.width / TH.CHALET.box);
-      const cx = cr.left - R.left + cr.width / 2;
-      const right = cx + chaletW / 2 + 14, left = cx - chaletW / 2 - 14 - size;
-      let x, y;
-      if (right + size < W - 10) { x = right; y = cr.top - R.top + cr.height * 0.12; }
-      else if (left > 10) { x = left; y = cr.top - R.top + cr.height * 0.12; }
-      else { x = W - size - 10; y = cr.bottom - R.top + 6; } // a phone: on the open street, beside the visitor
-      spotEl.style.left = Math.round(Math.min(W - size - 8, Math.max(8, x))) + 'px';
-      spotEl.style.top = Math.round(Math.max(62, y)) + 'px';
-      void spotEl.offsetWidth;
-      spotEl.classList.add('on');
+    function clearCounter(c) {
+      if (!c || !c.node) return;
+      c.node.classList.remove('is-counter');
+      const box = c.node.querySelector('.chalet-counter');
+      if (box) box.remove();
     }
-    spotEl.addEventListener('click', (e) => { e.stopPropagation(); if (spotFor && spotFor.b) { const b = spotFor.b; hideSpot(); onOpen(b); } });
-    function spotlight(now, moving) {
+    function showPeek(c, items, i) {
+      const it = items[i];
+      if (!it) return;
+      peek.innerHTML = `<div class="wp-card" role="dialog" aria-label="${esc(it.name || c.b.name)}">
+          <button type="button" class="wp-close" aria-label="Close">×</button>
+          <div class="wp-img"><img src="${esc(it.src)}" alt="${esc(it.name)}" decoding="async"></div>
+          <div class="wp-cap"><span class="wp-name">${esc(it.name || c.b.name)}</span>${it.price ? `<span class="wp-price">${esc(it.price)}</span>` : ''}</div>
+          ${items.length > 1 ? `<div class="wp-nav"><button type="button" class="wp-prev" aria-label="Previous product">‹</button><span>${i + 1} / ${items.length}</span><button type="button" class="wp-next" aria-label="Next product">›</button></div>` : ''}
+          <button type="button" class="btn wp-visit">Visit Chalet <span aria-hidden="true">→</span></button>
+        </div>`;
+      peek.hidden = false;
+      peek._for = c;
+      $('.wp-close', peek).addEventListener('click', hidePeek);
+      $('.wp-visit', peek).addEventListener('click', () => { hidePeek(); chooseChalet(c); });
+      const prev = $('.wp-prev', peek), next = $('.wp-next', peek);
+      if (prev) prev.addEventListener('click', () => showPeek(c, items, (i - 1 + items.length) % items.length));
+      if (next) next.addEventListener('click', () => showPeek(c, items, (i + 1) % items.length));
+      $('.wp-visit', peek).focus({ preventScroll: true });
+    }
+    function hidePeek() { if (!peek.hidden) { peek.hidden = true; peek.innerHTML = ''; peek._for = null; } }
+    peek.addEventListener('click', (e) => { if (e.target === peek) hidePeek(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !peek.hidden) { e.preventDefault(); hidePeek(); } });
+
+    // how far to lean in: the Chalet about as big as the room above the card allows
+    function leanScale() {
+      const W = root.clientWidth, H = root.clientHeight;
+      const reserve = H > W ? 250 : H < 500 ? 150 : 190;
+      const bw = (TH.CHALET.box / TH.CHALET.width) * CW * s, bh = CH * 0.92 * s;
+      return Math.max(1, Math.min(2.4, (W * 0.9) / bw, (H - reserve - 70) / bh));
+    }
+    function counter(now, moving) {
+      if (diveTo || dive) return;
       const calm = entered && near && near.b && !moving && me.target == null && !hold && !keys.size && zoom === 1 && !document.querySelector('dialog[open]');
-      if (!calm) { still = 0; hideSpot(); if (!near) shownFor = null; return; }
-      if (near !== shownFor && !spotFor) {
-        if (!still) still = now;
-        if (now - still > SPOT_WAIT) showSpot(near);
+      if (!calm) {
+        still = 0;
+        if (leanFor && (moving || near !== leanFor || zoom !== 1)) { hidePeek(); clearCounter(leanFor); leanFor = null; leanTo = 0; }
         return;
       }
-      if (!spotFor) return;
-      const items = spotEl._items || [];
-      const k = Math.floor((now - spotT) / SPOT_EACH);
-      if (k >= Math.max(1, items.length) + (items.length === 1 ? 1 : 0)) { hideSpot(); return; } // one round, then it goes
-      if (k !== spotI && !reduceMotion.matches && items[k]) {
-        spotI = k;
-        spotEl.querySelectorAll('.ws-frame img').forEach((im, j) => im.classList.toggle('on', j === k));
-        spotEl.querySelectorAll('.ws-dots i').forEach((d, j) => d.classList.toggle('on', j === k));
-        spotEl.querySelector('.ws-name').textContent = items[k].name || spotFor.b.name;
-        spotEl.querySelector('.ws-price').textContent = items[k].price;
+      if (!still) still = now;
+      if (!leanFor && now - still > LEAN_WAIT && counterItems(near.b).length) {
+        leanFor = near; leanK = leanScale(); leanTo = 1;
       }
+      if (leanFor && leanFor.node && !leanFor.node.querySelector('.chalet-counter') && lean > 0.35) setCounter(leanFor);
+    }
+    // walking in: the view dives into the Chalet's opening, then the inside opens
+    function enterChalet(c) {
+      if (reduceMotion.matches || diveTo) { onOpen(c.b); return; }
+      hidePeek();
+      me.target = null; keys.clear(); hold = 0;
+      if (leanFor !== c) { if (leanFor) clearCounter(leanFor); leanFor = c; leanK = leanScale(); }
+      leanTo = 1;
+      diveFor = c; diveTo = 1;
+      diveDone = () => onOpen(c.b);
+    }
+    function leaveChalet() {
+      if (!diveFor) return;
+      diveTo = 0; diveDone = null;
+    }
+    function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    function moveCamera(dt, now) {
+      const quick = reduceMotion.matches;
+      lean = quick ? leanTo : lean + (leanTo - lean) * Math.min(1, dt * 3.2);
+      if (Math.abs(lean - leanTo) < 0.002) lean = leanTo;
+      if (dive !== diveTo) {
+        // by the clock, not by frames, so a slow frame never drags the door out
+        if (!diveAt || diveAt.to !== diveTo) diveAt = { to: diveTo, t: now, from: dive };
+        const span = Math.abs(diveTo - diveAt.from) * (diveTo ? 800 : 700);
+        const u = span ? Math.min(1, (now - diveAt.t) / span) : 1;
+        dive = diveAt.from + (diveTo - diveAt.from) * u;
+        if (u === 1) diveAt = null;
+        if (dive === 1 && diveDone) { const f = diveDone; diveDone = null; f(); }
+        if (dive === 0 && !diveTo) diveFor = null;
+      }
+      door.style.opacity = dive ? String(Math.min(1, Math.max(0, (dive - 0.25) / 0.6))) : "";
+      door.classList.toggle('on', dive > 0);
     }
 
     /* ---------- the loop ---------- */
     let lastT = performance.now(), frame = 0, wasKey = false, adRound = 0;
+    const shown = { k: 1, x: 0 }; // the street's scale and offset on screen, as last drawn
     function place(force, still) {
       const want = Math.min(X1 - viewW, Math.max(X0, me.x - viewW * 0.45));
       if (!still) camX = force ? want : camX + (want - camX) * 0.12;
       if (Math.abs(want - camX) < 0.5) camX = want;
-      const k = s * zoom;
-      world.style.transform = `translate3d(${n(tx - camX * k)}px,${n(ty - camY * k)}px,0) scale(${n(k * 10000) / 10000})`;
+      let k = s * zoom, TX = tx - camX * k, TY = ty - camY * k;
+      // leaning in towards a Chalet (and diving through its opening): scale about the
+      // Chalet's window, which moves to the middle of the room above the card
+      const c = leanFor || diveFor;
+      if (c && (lean > 0 || dive > 0) && zoom === 1) {
+        const W = root.clientWidth, H = root.clientHeight;
+        const reserve = H > W ? 250 : H < 500 ? 150 : 190;
+        const e = ease(Math.min(1, lean)), d = ease(dive);
+        const L = (1 + (leanK - 1) * e) * (1 + 1.4 * d * d);
+        const fx = c.x, fy = c.y - CH * (0.36 - 0.04 * d);
+        const f0x = TX + fx * k, f0y = TY + fy * k;
+        const hNode = CH * 0.92 * s * leanK;
+        const ftx = W / 2, fty = 56 + Math.max(0, (H - reserve - 56 - hNode) / 2) + hNode * 0.62;
+        const t = Math.max(e, d);
+        const fcx = f0x + (ftx - f0x) * t, fcy = f0y + (fty - f0y) * t + (H * 0.45 - fty) * d;
+        k *= L; TX = fcx - fx * k; TY = fcy - fy * k;
+      }
+      shown.k = k; shown.x = TX;
+      world.style.transform = `translate3d(${n(TX)}px,${n(TY)}px,0) scale(${n(k * 10000) / 10000})`;
       if (force) cull();
     }
     function tick(now) {
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
+      if (dive || diveTo) { keys.clear(); hold = 0; me.target = null; } // stepping in or out: stand still
       const key = keys.has('arrowright') || keys.has('d') ? 1 : keys.has('arrowleft') || keys.has('a') ? -1 : hold;
       let v = 0;
       if (!(entered && key)) holdT = 0;
@@ -692,7 +761,8 @@
       if (!entered) setNear(null);
       else if (!moving) setNear(nearest());
       else if (near && Math.abs(near.x - me.x) > 40) setNear(null);
-      spotlight(now, moving);
+      counter(now, moving);
+      moveCamera(dt, now);
 
       // the two sponsor carriers come in from opposite sides and cross mid-street:
       // once one has left the view and the other is out of sight too, both come back,
@@ -720,6 +790,8 @@
         g.node.classList.toggle('walker--left', g.v < 0);
         g.node.style.transform = `translate3d(${n(g.x - g.w / 2)}px,${n(g.y - g.h)}px,0)`;
         g.node.style.zIndex = String(Math.round(g.y + 3000));
+        // at the counter, passers-by in front of the Chalet fade so its goods show
+        g.node.classList.toggle('is-faded', Boolean(leanFor && lean > 0.3 && Math.abs(g.x - leanFor.x) < CW * 0.75));
       }
       progress();
       requestAnimationFrame(tick);
@@ -798,6 +870,8 @@
         return true;
       },
       openNear() { if (near) chooseChalet(near); },
+      // back out of the Chalet's door, to the same spot on the street
+      leave: leaveChalet,
       walkTo,
       get count() { return chalets.filter((c) => c.b).length; }
     };

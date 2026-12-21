@@ -59,6 +59,10 @@ sceneButtons.forEach((b) => b.addEventListener('click', () => setScene(b.dataset
   });
   if (!walk) return;
   card.addEventListener('click', (e) => { if (e.target.closest('button.wc-visit')) walk.openNear(); });
+  // leaving the inside: back out through the door, to the same spot on the street
+  const profile = $('#profile'), closeBtn = $('#profile-close');
+  if (closeBtn) closeBtn.innerHTML = '<span aria-hidden="true">←</span> Back to the street';
+  if (profile) profile.addEventListener('close', () => walk.leave());
 
   // into the street: the button, or simply starting to walk
   const go = $('#walk-go');
