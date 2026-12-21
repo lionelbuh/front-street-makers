@@ -211,10 +211,10 @@
   }
 
   const ids = Object.keys(THEMES);
-  let id = 'christmas';
+  let id = null; // no theme unless previewed: the live market keeps its current look
   try { const q = new URLSearchParams(location.search).get('season'); if (q && THEMES[q]) id = q; } catch (e) { /* keep the default */ }
   TH.SEASONS = THEMES;
-  TH.SEASON = THEMES[id];
+  TH.SEASON = id ? THEMES[id] : null;
   TH.SEASON_IDS = ids;
-  document.documentElement.dataset.season = id;
+  if (id) document.documentElement.dataset.season = id;
 })();
