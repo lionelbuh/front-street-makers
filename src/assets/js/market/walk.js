@@ -84,7 +84,10 @@
     for (let i = -1; i < count; i++) {
       const x = i * SP + SP / 2;
       const tree = i >= 0 && i % 3 === 1;
-      items.push({ x0: x - 330, x1: x + 330, make: () => (tree ? makeTree(x, 30, i) : makeLamp(x, 40)) });
+      // low planting only, so the old-town buildings stay in view: a lamp, and where a
+      // tree once stood, a long wooden planter of low plants at its foot
+      items.push({ x0: x - 330, x1: x + 330, make: () => makeLamp(x, 40) });
+      if (tree) items.push({ x0: x - 200, x1: x + 200, make: () => makeBed(x, 66, i) });
       if (i < count - 1) items.push({ x0: x, x1: x + SP, make: () => makeFestoon(x, i) });
     }
     // seasonal pots lining the street: along the front edge, and beside the lamps between the Chalets
@@ -207,6 +210,26 @@
       g.innerHTML = `<div class="walk-art">${svg('-8 -12 80 78', ell(32, 60, 36, 5, 'fill="rgba(30,20,10,.22)"') + SEA.planter(seed + 1))}</div>`;
       return g;
     }
+    function makeBed(x, y, seed) {
+      // a long low planter box: rosemary, lavender, small round shrubs and a few flowers
+      let q = (300 + seed) * 9301 + 49297; const r = () => ((q = (q * 9301 + 49297) % 233280) / 233280);
+      const bloom = (SEA && SEA.bed) || ['#f4f0e6', '#9d93c6', '#f4f0e6'];
+      let art = ell(150, 70, 150, 7, 'fill="rgba(30,20,10,.22)"');
+      let plants = '';
+      for (let k = 0; k < 9; k++) {
+        const cx = 18 + k * 33 + (r() - 0.5) * 8;
+        if (k % 3 === 1) plants += circ(cx, 30, 19, 'fill="#4f6a3c"') + circ(cx + 8, 34, 13, 'fill="#5c7a46"') + ell(cx - 6, 22, 7, 4, 'fill="rgba(255,255,255,.12)"');
+        else {
+          for (let j = 0; j < 14; j++) plants += `<path d="M${n(cx + (r() - 0.5) * 26)},44 q${n((r() - 0.5) * 10)},-12 ${n((r() - 0.5) * 18)},-${n(20 + r() * 16)}" stroke="${j % 2 ? '#6f8a5a' : '#86a06e'}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          for (let j = 0; j < 7; j++) plants += circ(cx + (r() - 0.5) * 28, 14 + r() * 18, 2.8, `fill="${bloom[(k + j) % bloom.length]}"`);
+        }
+      }
+      art += plants + rect(0, 40, 300, 26, 'fill="#9c6b3f"') + rect(0, 40, 300, 5, 'fill="#7b5230"') + [75, 150, 225].map((bx) => `<path d="M${bx},45 v21" stroke="rgba(60,35,18,.35)" stroke-width="2"/>`).join('') + rect(0, 40, 300, 26, 'fill="none" stroke="#6b4428" stroke-width="2.5"');
+      const g = el('div', 'walk-piece', {});
+      at(g, x - 150, y - 72, 300, 76, y);
+      g.innerHTML = `<div class="walk-art">${svg('0 0 300 74', art)}</div>`;
+      return g;
+    }
     function makeLamp(x, y) {
       K.resetLights();
       const lamp = K.twinLamp(60, 430, 60);
@@ -244,7 +267,7 @@
     }
     function makeFacade(x0, type, w, seed) {
       K.resetLights();
-      const body = (type === 'tree' ? K.tree(-30, w + 60, seed * 17) : K[type](0, w, { color: '#d8cdb6', parapet: 'peak' })) +
+      const body = (type === 'tree' ? '' : K[type](0, w, { color: '#d8cdb6', parapet: 'peak' })) +
         rect(0, K.BASE, w, 20, 'fill="#9c7c5a"') + rect(0, K.BASE, w, 20, 'fill="url(#ent-planks)"');
       const lights = K.lights();
       const g = el('div', 'walk-piece', {});
