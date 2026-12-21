@@ -111,6 +111,7 @@
     /* January to March: fresh, light, minimal */
     fresh: {
       id: 'fresh', eaveLights: false, label: 'Fresh Village', months: 'January to March',
+      bed: ['#ffffff', '#f4efe2', '#e9eef2'],
       pots: (seed) => potCluster((cx, top, w, sd, k) => k === 0 ? boxBall(cx, top, w, sd) : bush(['#5f7f4a', '#77955c'], ['#ffffff', '#f4efe2'], 2.4, 5)(cx, top, w, sd), seed),
       sky: ['#5d9fd6', '#9cc8ea', '#d4e8f2', '#eef2e8'], grass: '#93ad6c', paving: '#d6cbb6', boards: '#a3835f',
       light: 'linear-gradient(180deg, rgba(235,244,252,.16), rgba(255,255,255,.05) 55%, transparent)',
@@ -123,6 +124,7 @@
     /* April to June: flowers, window boxes, soft pastels */
     spring: {
       id: 'spring', eaveLights: false, label: 'Spring Market', months: 'April to June',
+      bed: ['#f0a7bb', '#f8d5de', '#ffffff', '#c4b1e2', '#f2cf6e'],
       pots: (seed) => potCluster((cx, top, w, sd, k) => k === 1 ? tulips(['#f2a7bb', '#f6d48a', '#ffffff', '#c9b6e4'])(cx, top, w, sd) : bush(['#6f9a52', '#5f8a45'], ['#f0a7bb', '#f8d5de', '#ffffff', '#c4b1e2'], 3, 10)(cx, top, w, sd), seed),
       sky: ['#4a9ad8', '#8cc5ee', '#cfe7f5', '#f1f3e4'], grass: '#8fb35f', paving: '#d8ccb4', boards: '#a3835f',
       light: 'radial-gradient(120% 90% at 70% -10%, rgba(255,244,222,.16), transparent 65%)',
@@ -135,6 +137,7 @@
     /* July to September: California sun, terracotta, sage, olive */
     summer: {
       id: 'summer', eaveLights: false, label: 'California Summer Market', months: 'July to September',
+      bed: ['#c2367a', '#e8653d', '#9d93c6', '#d6478c'],
       pots: (seed) => potCluster((cx, top, w, sd, k) => k === 0 ? bush(['#5d7a3e', '#6f8a4a'], ['#c2367a', '#d6478c', '#e8609e'], 3.4, 16)(cx, top, w, sd) : k === 1 ? bush(['#6a8a45', '#5a7a3a'], ['#d8452f', '#e8653d', '#f08a5a'], 3, 9)(cx, top, w, sd) : tuft(cx, top + 2, ['#8a7fb8', '#9d93c6'], sd, w, 12, w * 0.16), seed),
       sky: ['#2e8fd6', '#73bdea', '#c6e6f3', '#f4ecd6'], grass: '#b3ad6a', paving: '#ddcdb0', boards: '#ab865c',
       light: 'radial-gradient(120% 100% at 85% -15%, rgba(255,206,120,.30), rgba(255,196,110,.10) 55%, transparent 85%)',
@@ -148,6 +151,7 @@
     /* October and November: warm wood, foliage, pumpkins */
     autumn: {
       id: 'autumn', label: 'Autumn Village', months: 'October and November',
+      bed: ['#d98a38', '#c8692a', '#e0ad4a', '#b5482c'],
       pots: (seed) => potCluster((cx, top, w, sd, k) => k === 2 ? grass(cx, top, w, sd) : bush(['#6e6a3a', '#5a5a32'], k ? ['#e0a53e', '#e8c25a'] : ['#c8692a', '#b5482c', '#d98a38'], 3, 14)(cx, top, w, sd), seed) + pumpkin(132, 82, 20, '#d07a32'),
       sky: ['#4c8fca', '#93bfe0', '#e3d9c4', '#efd9b4'], grass: '#a3a067', paving: '#d3c3a6', boards: '#9a7550',
       light: 'radial-gradient(120% 100% at 80% -15%, rgba(255,170,90,.28), rgba(220,130,60,.12) 55%, rgba(160,90,40,.06))',
@@ -161,6 +165,7 @@
     /* December: the Christmas market as it is today */
     christmas: {
       id: 'christmas', label: 'Christmas Market', months: 'December',
+      bed: ['#b5302a', '#ffffff', '#c8413a'],
       pots: (seed) => potCluster((cx, top, w, sd, k) => k === 0 ? firTree(cx, top + 2) : bush(['#3f6a42', '#4d7a4c'], k === 1 ? ['#b5302a', '#c8413a'] : ['#ffffff', '#f2efe6'], 3.2, 8)(cx, top, w, sd), seed, ['#7a3a2c', '#5e2c22']),
       sky: ['#3f86c8', '#86b8e0', '#cfe2ee', '#eef0ea'], grass: '#7f9a62', paving: null, boards: null, light: 'linear-gradient(180deg, rgba(215,230,245,.12), transparent 60%)',
       tree: null,
