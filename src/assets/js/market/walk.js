@@ -269,7 +269,7 @@
         a.innerHTML = `<svg viewBox="${shape.minX} ${shape.top} ${shape.maxX - shape.minX} ${shape.bottom - shape.top}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="figure">${shape.svg}</g></svg>`;
         a.style.width = n(w) + 'px'; a.style.height = n(h) + 'px';
         world.appendChild(a);
-        people.push({ node: a, w, h, x: kind === 'sign' ? 380 : 1500, y: kind === 'sign' ? 420 : 340, v: reduceMotion.matches ? 0 : kind === 'sign' ? 42 : -50, r: C.rng(60 + i) });
+        people.push({ node: a, w, h, x: kind === 'sign' ? 380 : 1500, y: kind === 'sign' ? 420 : 340, v: reduceMotion.matches ? 0 : kind === 'sign' ? 42 : -50, speed: kind === 'sign' ? 42 : 50, ad: true, r: C.rng(60 + i) });
       });
     }
 
@@ -577,7 +577,7 @@
     }
 
     /* ---------- the loop ---------- */
-    let lastT = performance.now(), frame = 0, wasKey = false;
+    let lastT = performance.now(), frame = 0, wasKey = false, adRound = 0;
     function place(force, still) {
       const want = Math.min(X1 - viewW, Math.max(X0, me.x - viewW * 0.45));
       if (!still) camX = force ? want : camX + (want - camX) * 0.12;
@@ -622,10 +622,28 @@
       else if (near && Math.abs(near.x - me.x) > 40) setNear(null);
       spotlight(now, moving);
 
+      // the two sponsor carriers come in from opposite sides and cross mid-street:
+      // once one has left the view and the other is out of sight too, both come back,
+      // one from each side, timed to meet in the middle (sides swap every time)
+      const ads = people.filter((g) => g.ad && g.v);
+      if (ads.length === 2) {
+        const out = (g) => g.x < camX - 700 || g.x > camX + viewW + 700;
+        const seen = (g) => g.x > camX - 150 && g.x < camX + viewW + 150;
+        if (ads.some(out) && !ads.some(seen)) {
+          adRound++;
+          const mid = camX + viewW / 2, T = (viewW / 2 + 300) / Math.min(...ads.map((g) => g.speed));
+          ads.forEach((g, k) => {
+            const fromLeft = (k + adRound) % 2 === 0;
+            g.x = fromLeft ? mid - g.speed * T : mid + g.speed * T;
+            g.v = fromLeft ? g.speed : -g.speed;
+          });
+        }
+      }
       for (const g of people) {
         g.x += g.v * dt;
+        if (g.ad) { /* placed above */ }
         // strollers who leave the view come back in from the other side, spread out
-        if (g.x < camX - 700) { g.x = camX + viewW + 300 + g.r() * 900; g.v = -Math.abs(g.v); }
+        else if (g.x < camX - 700) { g.x = camX + viewW + 300 + g.r() * 900; g.v = -Math.abs(g.v); }
         else if (g.x > camX + viewW + 700) { g.x = camX - 300 - g.r() * 900; g.v = Math.abs(g.v); }
         g.node.classList.toggle('walker--left', g.v < 0);
         g.node.style.transform = `translate3d(${n(g.x - g.w / 2)}px,${n(g.y - g.h)}px,0)`;
