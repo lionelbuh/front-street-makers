@@ -82,6 +82,22 @@ function featuredForDate(businesses, settings, date) {
   const placed = [...always, ...ids].sort((a, b) => hash(day + "|" + a) - hash(day + "|" + b) || (a < b ? -1 : 1));
   return { ids: placed, reasons };
 }
+var SEASON_IDS = ["fresh", "spring", "summer", "autumn", "christmas"];
+var DEFAULT_SEASON = Object.freeze({ approved: {}, override: null, by: "", at: "" });
+function normalizeSeason(s, keepPrevious = true) {
+  const src = s && typeof s === "object" ? s : {};
+  const approved = {};
+  if (src.approved && typeof src.approved === "object") {
+    for (const id of SEASON_IDS) {
+      const v = src.approved[id];
+      if (typeof v === "string" && /^[a-z0-9]{1,16}$/.test(v)) approved[id] = v;
+    }
+  }
+  const override = src.override === "classic" || SEASON_IDS.includes(src.override) ? src.override : null;
+  const out = { approved, override, at: typeof src.at === "string" ? src.at.slice(0, 40) : "" };
+  if (keepPrevious && src.previous) out.previous = normalizeSeason(src.previous, false);
+  return out;
+}
 
 // src/assets/js/app/catalog.js
 var CATEGORIES = {
@@ -310,6 +326,24 @@ async function adminTidySlugs(env) {
 async function getSettings(db) {
   const row = await db.prepare("SELECT value FROM settings WHERE key = 'rotation'").first();
   return normalizeSettings(row ? JSON.parse(row.value) : DEFAULT_SETTINGS);
+}
+async function getSeason(db) {
+  const row = await db.prepare("SELECT value FROM settings WHERE key = 'season'").first();
+  return normalizeSeason(row ? JSON.parse(row.value) : null);
+}
+async function adminSeason(request, env) {
+  if (request.method === "PUT") {
+    const body = await request.json().catch(() => fail(400, "Invalid request."));
+    const before = await getSeason(env.DB);
+    delete before.previous;
+    const next = body && body.restore ? (await getSeason(env.DB)).previous : normalizeSeason(body, false);
+    if (!next) fail(409, "There is no previous design to go back to.");
+    const s = normalizeSeason({ ...next, at: nowIso(), previous: before });
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('season', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(s)).run();
+    await audit(env.DB, null, "season", JSON.stringify({ approved: s.approved, override: s.override }));
+    return json({ ok: true, season: s });
+  }
+  return json({ season: await getSeason(env.DB) });
 }
 async function audit(db, businessId, action, detail = "") {
   await db.prepare("INSERT INTO audit (at, business_id, action, detail) VALUES (?, ?, ?, ?)").bind(nowIso(), businessId, action, text(detail, 1e3)).run();
@@ -553,7 +587,9 @@ async function market(env, url) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("date") || "") ? url.searchParams.get("date") : todayInTemecula();
   const businesses = await approvedBusinesses(env.DB, origin);
   const { ids, reasons } = featuredForDate(businesses, await getSettings(env.DB), date);
-  return json({ date, businesses, featured: ids, reasons }, 200, { "cache-control": "public, max-age=120" });
+  const season = await getSeason(env.DB);
+  delete season.previous;
+  return json({ date, businesses, featured: ids, reasons, season }, 200, { "cache-control": "public, max-age=120" });
 }
 async function media(request, env, url, key) {
   let row;
@@ -889,6 +925,7 @@ async function handle(request, env) {
     if (m === "DELETE" && (match = path.match(/^\/api\/admin\/businesses\/([0-9a-f-]+)\/showcase\/([0-9a-f-]+)$/))) return adminDeleteShowcase(env, match[1], match[2]);
     if (m === "GET" && path === "/api/admin/reminders") return adminReminders(env);
     if (path === "/api/admin/settings" && (m === "GET" || m === "PUT")) return adminSettings(request, env);
+    if (path === "/api/admin/season" && (m === "GET" || m === "PUT")) return adminSeason(request, env);
     if (m === "GET" && path === "/api/admin/rotation") return adminRotation(env, url);
     if (m === "POST" && path === "/api/admin/test-email") return adminTestEmail(env);
     if (m === "POST" && path === "/api/admin/tidy-slugs") return adminTidySlugs(env);

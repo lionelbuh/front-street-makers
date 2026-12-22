@@ -7,7 +7,7 @@
  */
 import { CONFIG, DEMO_MODE } from './config.js';
 import { DEMO_BUSINESSES } from './demo-businesses.js';
-import { featuredForDate, normalizeSettings, todayInTemecula, addDays, DEFAULT_SETTINGS, SHOWCASE_MAX, SHOWCASE_REMIND_DAYS } from './rotation.js';
+import { featuredForDate, normalizeSettings, normalizeSeason, todayInTemecula, addDays, DEFAULT_SETTINGS, SHOWCASE_MAX, SHOWCASE_REMIND_DAYS } from './rotation.js';
 import { CATEGORIES, KIND_BY_ID, CITIES, LICENSE_OPTIONS, STATUS_IDS, initialStatus, slugify, defaultStall } from './catalog.js';
 
 export class ApiError extends Error {
@@ -60,6 +60,9 @@ const remote = {
     deletePhoto: (id, pid) => request(`/api/admin/businesses/${id}/photos/${pid}`, { method: 'DELETE', admin: true }),
     settings: () => request('/api/admin/settings', { admin: true }),
     saveSettings: (s) => request('/api/admin/settings', { method: 'PUT', body: s, admin: true }),
+    season: () => request('/api/admin/season', { admin: true }),
+    saveSeason: (s) => request('/api/admin/season', { method: 'PUT', body: s, admin: true }),
+    restoreSeason: () => request('/api/admin/season', { method: 'PUT', body: { restore: true }, admin: true }),
     rotation: (days = 7) => request(`/api/admin/rotation?days=${days}`, { admin: true }),
     testEmail: () => request('/api/admin/test-email', { method: 'POST', admin: true }),
     tidySlugs: () => request('/api/admin/tidy-slugs', { method: 'POST', admin: true }),
@@ -173,7 +176,8 @@ const demo = {
     const d = date || todayInTemecula();
     const businesses = db.businesses.filter((b) => b.status === 'approved').map(demoPublic).sort((a, b) => a.name.localeCompare(b.name));
     const { ids, reasons } = featuredForDate(businesses, db.settings, d);
-    return { date: d, businesses, featured: ids, reasons };
+    const season = normalizeSeason(db.season, false);
+    return { date: d, businesses, featured: ids, reasons, season };
   },
   async business(slug) {
     const r = demoDb().businesses.find((b) => b.slug === slug && b.status === 'approved');
@@ -351,6 +355,20 @@ const demo = {
         return { id: r.id, name: r.name, slug: r.slug, ends, active, state, contacts: { instagram: r.instagram || '', facebook: r.facebook || '', email: r.public_email || '', phone: r.public_phone || '', website: r.website || '' } };
       }).sort((a, b) => order[a.state] - order[b.state] || String(a.ends || '').localeCompare(String(b.ends || '')) || a.name.localeCompare(b.name));
       return { reminders: list, today, remindDays: SHOWCASE_REMIND_DAYS };
+    },
+    async season() { return { season: normalizeSeason(demoDb().season) }; },
+    async saveSeason(s) {
+      const db = demoDb();
+      const before = normalizeSeason(db.season, false);
+      db.season = normalizeSeason({ ...normalizeSeason(s, false), at: nowIso(), previous: before });
+      saveDemo(db);
+      return { ok: true, season: db.season };
+    },
+    async restoreSeason() {
+      const db = demoDb();
+      const cur = normalizeSeason(db.season);
+      if (!cur.previous) throw new ApiError('There is no previous design to go back to.', 409);
+      return this.saveSeason(cur.previous);
     },
     async settings() { return { settings: normalizeSettings(demoDb().settings) }; },
     async saveSettings(s) {

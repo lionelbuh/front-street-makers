@@ -23,6 +23,8 @@ sceneButtons.forEach((b) => b.addEventListener('click', () => setScene(b.dataset
 (async () => {
   let data;
   try { data = await api.market(); } catch (err) { data = { businesses: [], featured: [] }; }
+  // the approved seasonal look (nothing seasonal shows without the admin's approval)
+  if (window.TH.applySeason) window.TH.applySeason(data.season);
   const all = data.businesses.map(forStall);
   const byId = new Map(all.map((b) => [b.id, b]));
   const featured = data.featured.map((id) => byId.get(id)).filter(Boolean);
@@ -75,6 +77,8 @@ sceneButtons.forEach((b) => b.addEventListener('click', () => setScene(b.dataset
     walk.enter();
   }
   go.addEventListener('click', start);
+  // ?go=1 (the admin's season previews): straight into the street, no arch
+  if (!$('#business') && /[?&]go=1\b/.test(location.search)) start();
 
   // a chalet page: no arch, stand in front of the Chalet and step inside
   const holder = $('#business');

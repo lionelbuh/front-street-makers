@@ -75,6 +75,7 @@ function switchTab(tab) {
   if (tab === 'applications') loadList();
   if (tab === 'rotation') loadRotation();
   if (tab === 'reminders') loadReminders();
+  if (tab === 'seasons') loadSeasons();
 }
 $('#demo-reset').addEventListener('click', () => { A.resetDemo(); toast('Demo data restored.'); switchTab(state.tab); });
 
@@ -509,4 +510,125 @@ $('#showcase-days-form').addEventListener('submit', async (e) => {
   state.settings = (await guard(() => A.saveSettings({ ...state.settings, showcaseDays: $('#showcase-days').value }))).settings;
   $('#showcase-days').value = state.settings.showcaseDays;
   toast(`Saved. New showcases last ${state.settings.showcaseDays} days.`);
+});
+
+/* ---------------- seasons: preview, compare, approve ---------------- */
+const SZ = { season: null, pick: null, size: 'desk' };
+const TH_ = () => window.TH || {};
+const seasonLabel = (id) => (id ? (TH_().SEASONS[id] || {}).label || id : 'Classic look (no season)');
+const WHY = { due: 'the season due, approved', kept: 'kept: the season due is not approved yet', override: 'your manual choice', none: 'no season approved yet' };
+const walkUrl = (q = '') => `${root()}walk/?go=1${q}`;
+const fmtLong = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+
+async function loadSeasons() {
+  const T = TH_();
+  if (!T.SEASONS) { $('#season-status').textContent = 'The season designs did not load. Reload the page.'; return; }
+  try { SZ.season = (await guard(() => A.season())).season; }
+  catch (err) {
+    if (err.status === 404 || err.status === 405) {
+      $('#season-status').innerHTML = '<strong>The API needs updating</strong> before seasons can be approved: paste the new <code>worker/dist/worker.js</code> in Cloudflare (Worker → Edit code → Deploy). Previews below already work.';
+      SZ.season = { approved: {}, override: null, offline: true };
+    } else return;
+  }
+  if (!SZ.pick) SZ.pick = T.resolveSeason(SZ.season).due;
+  renderSeasons();
+}
+function renderSeasons() {
+  const T = TH_(), st = SZ.season, today = T.seasonToday();
+  const now = T.resolveSeason(st, today);
+  $('#season-status').innerHTML = `<p><strong>Today in California:</strong> ${esc(fmtLong(today))} · season due: <strong>${esc(seasonLabel(now.due))}</strong></p>
+    <p><strong>On the street now:</strong> ${esc(seasonLabel(now.id))} <span class="hint">(${esc(WHY[now.why])})</span></p>`
+    + (st.offline ? '<p class="season-warn"><strong>The API needs updating</strong> before seasons can be approved: paste the new <code>worker/dist/worker.js</code> in Cloudflare (Worker → Edit code → Deploy). Previews already work.</p>' : '');
+  $('#season-cards').innerHTML = T.SEASON_IDS.map((id) => {
+    const t = T.SEASONS[id];
+    const rec = st.approved[id];
+    const ok = rec && rec === t.version;
+    const badge = ok ? '<span class="sc-badge sc-ok">Approved</span>' : rec ? '<span class="sc-badge sc-changed">Changed since approval</span>' : '<span class="sc-badge">Not approved</span>';
+    const live = now.id === id ? '<span class="sc-badge sc-live">On the street</span>' : '';
+    return `<article class="season-card${SZ.pick === id ? ' is-picked' : ''}" data-id="${id}">
+      <h3>${esc(t.label)}</h3><p class="hint">${esc(t.months)}</p>
+      <p class="sc-badges">${badge}${live}</p>
+      <div class="sc-actions">
+        <button type="button" class="btn btn-ghost btn-small" data-act="preview">${SZ.pick === id ? 'Showing' : 'Preview'}</button>
+        ${ok ? '<button type="button" class="link-button" data-act="withdraw">Withdraw approval</button>' : `<button type="button" class="btn btn-small" data-act="approve"${st.offline ? ' disabled' : ''}>Approve this design</button>`}
+      </div></article>`;
+  }).join('');
+  // manual choice: follow the calendar, classic, or an approved theme
+  const choices = [['', 'Follow the calendar (recommended)'], ['classic', 'Classic look (no season)'], ...T.SEASON_IDS.filter((id) => T.seasonApproved(st, id)).map((id) => [id, `Hold: ${seasonLabel(id)}`])];
+  $('#season-override').innerHTML = choices.map(([v, l]) => opt(v, l, st.override || '')).join('');
+  $('#season-override').disabled = Boolean(st.offline);
+  const prev = st.previous;
+  $('#season-restore').disabled = !prev || Boolean(st.offline);
+  $('#season-prev-text').textContent = prev
+    ? `Before your last change, the street showed: ${seasonLabel(T.resolveSeason(prev, today).id)} (approved: ${T.SEASON_IDS.filter((id) => T.seasonApproved(prev, id)).map(seasonLabel).join(', ') || 'none'}${prev.override ? `; manual choice: ${seasonLabel(prev.override === 'classic' ? null : prev.override)}` : ''}).`
+    : 'Nothing to go back to yet.';
+  // the next season starts over a year
+  const rows = [];
+  const y = Number(today.slice(0, 4));
+  const starts = [];
+  for (const yy of [y, y + 1]) ['01-01', '04-01', '07-01', '10-01', '12-01'].forEach((md) => starts.push(`${yy}-${md}`));
+  starts.filter((d) => d > today).slice(0, 5).forEach((d) => {
+    const r = T.resolveSeason(st, d);
+    rows.push(`<tr><td>${esc(fmtLong(d))}</td><td>${esc(seasonLabel(r.due))}</td><td>${esc(seasonLabel(r.id))}${r.why === 'kept' ? ' <span class="hint">(kept: not approved yet)</span>' : r.why === 'override' ? ' <span class="hint">(manual choice)</span>' : ''}</td></tr>`);
+  });
+  $('#season-timeline').innerHTML = rows.join('');
+  renderSeasonPreview();
+}
+function renderSeasonPreview() {
+  const pv = $('#season-preview');
+  pv.dataset.size = SZ.size;
+  const theme = $('#sp-theme iframe'), live = $('#sp-live iframe');
+  const want = walkUrl('&season=' + SZ.pick);
+  if (theme.dataset.src !== want) { theme.dataset.src = want; theme.src = want; }
+  $('#sp-theme-cap').textContent = `Preview: ${seasonLabel(SZ.pick)}`;
+  const cmp = $('#season-compare').checked;
+  $('#sp-live').hidden = !cmp;
+  pv.classList.toggle('is-compare', cmp);
+  if (cmp && live.dataset.src !== walkUrl()) { live.dataset.src = walkUrl(); live.src = walkUrl(); }
+  fitSeasonFrames();
+}
+// the street drawn at its real size (a computer or a phone screen), scaled down to fit
+function fitSeasonFrames() {
+  const [W, H] = SZ.size === 'phone' ? [390, 760] : [1440, 860];
+  $$('.sp-frame').forEach((f) => {
+    const ifr = $('iframe', f);
+    if (!f.clientWidth) return;
+    const k = f.clientWidth / W;
+    if (ifr.width !== String(W) || ifr.height !== String(H)) { ifr.width = String(W); ifr.height = String(H); ifr.style.width = W + 'px'; ifr.style.height = H + 'px'; }
+    ifr.style.transform = `scale(${k})`;
+  });
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(fitSeasonFrames); $$('.sp-frame').forEach((f) => ro.observe(f)); }
+else window.addEventListener('resize', fitSeasonFrames);
+async function saveSeason(next, msg) {
+  try { SZ.season = (await guard(() => A.saveSeason(next))).season; toast(msg); renderSeasons(); } catch (err) { /* toast shown */ }
+}
+$('#season-cards').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const id = btn.closest('.season-card').dataset.id, T = TH_(), st = SZ.season;
+  if (btn.dataset.act === 'preview') { SZ.pick = id; renderSeasons(); $('#season-preview').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (btn.dataset.act === 'approve') {
+    if (!confirm(`Approve the ${seasonLabel(id)} design? It will show on the live street during ${T.SEASONS[id].months.toLowerCase()} (or now, if it is due).`)) return;
+    saveSeason({ approved: { ...st.approved, [id]: T.SEASONS[id].version }, override: st.override }, `${seasonLabel(id)} approved.`);
+  }
+  if (btn.dataset.act === 'withdraw') {
+    const approved = { ...st.approved }; delete approved[id];
+    saveSeason({ approved, override: st.override === id ? null : st.override }, `Approval withdrawn for ${seasonLabel(id)}.`);
+  }
+});
+$$('.season-seg button').forEach((b) => b.addEventListener('click', () => {
+  SZ.size = b.dataset.size;
+  $$('.season-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  renderSeasonPreview();
+}));
+$('#season-compare').addEventListener('change', renderSeasonPreview);
+$('#season-override-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#season-override').value || null;
+  saveSeason({ approved: SZ.season.approved, override: v }, v ? `The street now holds: ${seasonLabel(v === 'classic' ? null : v)}.` : 'The street follows the calendar.');
+});
+$('#season-restore').addEventListener('click', async () => {
+  if (!confirm('Go back to the settings before your last change?')) return;
+  try { SZ.season = (await guard(() => A.restoreSeason())).season; toast('Previous design restored.'); renderSeasons(); } catch (err) { /* toast shown */ }
 });

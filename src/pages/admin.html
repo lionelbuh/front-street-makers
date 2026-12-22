@@ -22,6 +22,7 @@
       <button type="button" role="tab" data-tab="applications" aria-selected="true">Applications</button>
       <button type="button" role="tab" data-tab="rotation" aria-selected="false">Daily rotation</button>
       <button type="button" role="tab" data-tab="reminders" aria-selected="false">Reminders <span id="reminder-count" class="tab-count" hidden></span></button>
+      <button type="button" role="tab" data-tab="seasons" aria-selected="false">Seasons</button>
     </div>
 
     <div class="admin-panel" data-panel="applications" role="tabpanel">
@@ -71,6 +72,38 @@
         <button type="submit" class="btn btn-ghost">Save</button>
       </form>
       <div class="table-wrap"><table class="admin-table reminder-table"><thead><tr><th scope="col">Business</th><th scope="col">Showcase</th><th scope="col">Contact</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="reminder-list"></tbody></table></div>
+    </div>
+
+    <div class="admin-panel" data-panel="seasons" role="tabpanel" hidden>
+      <p class="section-text">The street changes its look with the seasons, but only once you approve. A season that arrives without your approval keeps the last approved look on the street. Approving records the design as it is now: if its drawing changes later, it needs approving again. Changes reach visitors within about two minutes.</p>
+      <div id="season-status" class="season-status" role="status"></div>
+      <div id="season-cards" class="season-cards"></div>
+
+      <h2 class="admin-sub">Preview</h2>
+      <div class="season-tools">
+        <div class="season-seg" role="group" aria-label="Preview size">
+          <button type="button" data-size="desk" aria-pressed="true">Computer</button>
+          <button type="button" data-size="phone" aria-pressed="false">Phone</button>
+        </div>
+        <label class="season-compare"><input type="checkbox" id="season-compare"> Compare with the street as it is now</label>
+      </div>
+      <div id="season-preview" class="season-preview" data-size="desk">
+        <figure class="sp-pane" id="sp-live" hidden><figcaption>On the street now</figcaption><div class="sp-frame"><iframe title="The street as it is now" loading="lazy"></iframe></div></figure>
+        <figure class="sp-pane" id="sp-theme"><figcaption id="sp-theme-cap">Preview</figcaption><div class="sp-frame"><iframe title="Season preview" loading="lazy"></iframe></div></figure>
+      </div>
+
+      <h2 class="admin-sub">Manual choice</h2>
+      <p class="hint">Normally the street follows the calendar. You can hold one approved look instead, or the classic look without any season.</p>
+      <form id="season-override-form" class="field-row field-row--end">
+        <div class="field"><label for="season-override">Street look</label><select id="season-override"></select></div>
+        <button type="submit" class="btn btn-ghost">Save</button>
+      </form>
+      <h2 class="admin-sub">Undo</h2>
+      <p class="hint" id="season-prev-text">Go back to the settings before your last change.</p>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" id="season-restore">Back to the previous design</button></div>
+
+      <h2 class="admin-sub">Coming up</h2>
+      <div class="table-wrap"><table class="admin-table"><thead><tr><th scope="col">From</th><th scope="col">Season due</th><th scope="col">The street will show</th></tr></thead><tbody id="season-timeline"></tbody></table></div>
     </div>
   </section>
   <p id="admin-toast" class="admin-toast" role="status" hidden></p>

@@ -1274,3 +1274,35 @@ body[data-page="walk"], body[data-page="chalet"] { overflow: hidden; }
 .profile.inside[open] { animation: chalet-in .5s ease-out; }
 @keyframes chalet-in { from { opacity: 0; transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .profile.inside[open] { animation: none; } }
+
+/* admin: seasons */
+.season-status { padding: 12px 16px; margin: 0 0 16px; background: var(--paper, #fbf8f2); border: 1px solid rgba(0,0,0,.12); border-radius: 10px; }
+.season-status p { margin: 4px 0; }
+.season-warn { color: #8a2a24; }
+.season-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.season-card { display: grid; gap: 6px; align-content: start; padding: 12px 14px; border: 2px solid rgba(0,0,0,.12); border-radius: 12px; background: #fff; }
+.season-card.is-picked { border-color: var(--accent); }
+.season-card h3 { margin: 0; font-size: 1.05rem; }
+.season-card .hint { margin: 0; }
+.sc-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.sc-badge { padding: 2px 8px; border-radius: 99px; font-size: .75rem; font-weight: 700; background: #ece6da; color: #5a4f43; }
+.sc-ok { background: #dcebd3; color: #2f5a37; }
+.sc-changed { background: #f6e3c2; color: #7a4a12; }
+.sc-live { background: #2f5a37; color: #fff; }
+.sc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
+.season-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 10px; }
+.season-seg { display: inline-flex; border: 2px solid #5e4430; border-radius: 99px; overflow: hidden; }
+.season-seg button { padding: 6px 14px; border: 0; background: #fff; font: inherit; cursor: pointer; }
+.season-seg button[aria-pressed="true"] { background: #5e4430; color: #fff; }
+.season-compare { display: inline-flex; align-items: center; gap: 6px; }
+.season-preview { display: grid; gap: 14px; justify-content: start; }
+.season-preview.is-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+.sp-pane { margin: 0; display: grid; gap: 6px; }
+.sp-pane[hidden] { display: none; }
+.sp-pane figcaption { font-weight: 700; font-size: .9rem; }
+.sp-frame { position: relative; overflow: hidden; border: 2px solid #5e4430; border-radius: 10px; background: #cfe2ee; }
+.sp-frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.season-preview[data-size="desk"] .sp-frame { aspect-ratio: 1440 / 860; }
+.season-preview[data-size="desk"]:not(.is-compare) .sp-pane { width: min(100%, 1100px); }
+.season-preview[data-size="phone"] .sp-frame { width: min(100%, 360px); aspect-ratio: 390 / 760; }
+@media (max-width: 760px) { .season-preview.is-compare { grid-template-columns: 1fr; } }

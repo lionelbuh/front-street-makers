@@ -5,8 +5,8 @@
  * eaves, planters at the Chalets' corners, lamp-post decorations and the
  * string lights. Architecture, Chalets, signs and shops never change.
  *
- * TH.SEASON is the theme in use. For now it is chosen with ?season=<id>
- * (preview only); without it the market keeps its current (December) look.
+ * TH.SEASON is the theme in use: the approved one (TH.applySeason, with the
+ * state the API returns), or the one previewed with ?season=<id>.
  */
 (function () {
   'use strict';
@@ -328,11 +328,61 @@
     return s + `<path d="M52,228 h16" stroke="#8a3b24" stroke-width="5"/><path d="M60,229 l-6,12 M60,229 l6,12" stroke="#8a3b24" stroke-width="2.4"/>`;
   }
 
-  const ids = Object.keys(THEMES);
-  let id = null; // no theme unless previewed: the live market keeps its current look
-  try { const q = new URLSearchParams(location.search).get('season'); if (q && THEMES[q]) id = q; } catch (e) { /* keep the default */ }
+  /* ---------- which theme the live street shows ----------
+     Nothing seasonal appears without the admin's approval. Each theme carries a
+     version computed from its own drawing code: approving records that version,
+     so a theme whose look changes later needs approving again.
+     The season due follows the California calendar; if it is not approved yet,
+     the street keeps the most recent approved season before it (or its classic
+     look when none is). The admin can also force one approved theme, or classic. */
+  const ids = Object.keys(THEMES); // calendar order: fresh, spring, summer, autumn, christmas
+  const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  ids.forEach((k) => {
+    const t = THEMES[k];
+    const src = Object.keys(t).sort().map((f) => f + ':' + (typeof t[f] === 'function' ? t[f].toString() : JSON.stringify(t[f]))).join('|');
+    t.version = hash(src + (t.feature ? t.feature.toString() : ""));
+  });
+  // the season due on a California calendar day (YYYY-MM-DD)
+  function dueOn(day) {
+    const m = Number(String(day).slice(5, 7));
+    return m <= 3 ? 'fresh' : m <= 6 ? 'spring' : m <= 9 ? 'summer' : m <= 11 ? 'autumn' : 'christmas';
+  }
+  function todayInCalifornia() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  const approvedNow = (state, k) => Boolean(THEMES[k] && state && state.approved && state.approved[k] === THEMES[k].version);
+  // -> { id: theme id or null (classic look), due, why }
+  function resolve(state, day) {
+    const due = dueOn(day || todayInCalifornia());
+    const st = state || {};
+    if (st.override === 'classic') return { id: null, due, why: 'override' };
+    if (st.override && approvedNow(st, st.override)) return { id: st.override, due, why: 'override' };
+    if (approvedNow(st, due)) return { id: due, due, why: 'due' };
+    // not approved yet: the most recent approved season before it keeps showing (never Christmas)
+    for (let k = 1; k < ids.length; k++) {
+      const prev = ids[(ids.indexOf(due) - k + ids.length) % ids.length];
+      if (prev === 'christmas') continue; // never Christmas outside December
+      if (approvedNow(st, prev)) return { id: prev, due, why: 'kept' };
+    }
+    return { id: null, due, why: 'none' };
+  }
+
+  let preview = null; // ?season=<id>: a preview of one theme, whatever is approved
+  try { const q = new URLSearchParams(location.search).get('season'); if (q && THEMES[q]) preview = q; } catch (e) { /* no preview */ }
+  function use(id) {
+    TH.SEASON = id ? THEMES[id] : null;
+    if (id) document.documentElement.dataset.season = id;
+    else delete document.documentElement.dataset.season;
+  }
   TH.SEASONS = THEMES;
-  TH.SEASON = id ? THEMES[id] : null;
   TH.SEASON_IDS = ids;
-  if (id) document.documentElement.dataset.season = id;
+  TH.seasonDue = dueOn;
+  TH.seasonToday = todayInCalifornia;
+  TH.resolveSeason = resolve;
+  TH.seasonApproved = approvedNow;
+  TH.SEASON_PREVIEW = preview;
+  // called with the approval state from the API, before the street is drawn
+  TH.applySeason = (state) => { if (!preview) use(resolve(state).id); };
+  use(preview); // until the API answers: the classic look (or the preview)
 })();

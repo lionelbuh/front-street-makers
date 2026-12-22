@@ -328,3 +328,24 @@ test('chalet addresses: clean slugs, a duplicate application gives way, and the 
   assert.equal((await call(env, 'GET', '/api/businesses/sydneys-banners')).status, 200);
   assert.deepEqual((await jsonOf(await call(env, 'POST', '/api/admin/tidy-slugs', { token }))).changed, [], 'nothing left to tidy');
 });
+
+test('seasons: nothing seasonal is public until approved; approve, hold, go back', async () => {
+  const env = fakeEnv();
+  const token = await login(env);
+  let m = await jsonOf(await call(env, 'GET', '/api/market'));
+  assert.deepEqual(m.season.approved, {});
+  assert.equal(m.season.override, null);
+  assert.equal((await call(env, 'PUT', '/api/admin/season', { body: { approved: { christmas: 'abc' } } })).status, 401);
+  let r = await jsonOf(await call(env, 'PUT', '/api/admin/season', { token, body: { approved: { christmas: 'abc1', bogus: 'x', fresh: 'BAD VERSION!' }, override: 'nope' } }));
+  assert.deepEqual(r.season.approved, { christmas: 'abc1' });
+  assert.equal(r.season.override, null);
+  r = await jsonOf(await call(env, 'PUT', '/api/admin/season', { token, body: { approved: { christmas: 'abc1' }, override: 'classic' } }));
+  assert.equal(r.season.override, 'classic');
+  assert.equal(r.season.previous.override, null);
+  m = await jsonOf(await call(env, 'GET', '/api/market'));
+  assert.equal(m.season.override, 'classic');
+  assert.equal(m.season.previous, undefined, 'the public market never sees the previous state');
+  r = await jsonOf(await call(env, 'PUT', '/api/admin/season', { token, body: { restore: true } }));
+  assert.equal(r.season.override, null);
+  assert.deepEqual(r.season.approved, { christmas: 'abc1' });
+});

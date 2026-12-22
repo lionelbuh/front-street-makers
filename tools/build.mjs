@@ -23,7 +23,7 @@ const part = (name) => readFileSync(src(`partials/${name}.html`), 'utf8');
 const today = new Date().toISOString().slice(0, 10);
 const DEFAULT_OG = `${SITE}/og-image.jpg`;
 
-const MARKET_SCRIPTS = ['market/sponsors.js', 'market/street-scene.js', 'market/stall.js', 'market/street.js', 'market/crowd.js', 'market/entrance.js'];
+const MARKET_SCRIPTS = ['market/season.js', 'market/sponsors.js', 'market/street-scene.js', 'market/stall.js', 'market/street.js', 'market/crowd.js', 'market/entrance.js'];
 const WALK_SCRIPTS = ['market/season.js', 'market/sponsors.js', 'market/street-scene.js', 'market/stall.js', 'market/crowd.js', 'market/walk.js'];
 const NAV = ['marketplace', 'community', 'startup', 'getlisted'];
 
@@ -100,7 +100,7 @@ function assemble(meta, body, { extraHead = '', canonicalPath, ogImage = DEFAULT
   let header = part('header');
   for (const n of NAV) header = header.replaceAll(`{{current:${n}}}`, meta.nav === n ? ' aria-current="page"' : '');
   const scripts = [
-    ...(meta.street ? MARKET_SCRIPTS : meta.walk ? WALK_SCRIPTS : meta.stall ? ['market/street-scene.js', 'market/stall.js'] : []).map((s) => `<script src="{{root}}assets/js/${s}?v=${ver('js/' + s)}"></script>`),
+    ...(meta.street ? MARKET_SCRIPTS : meta.walk ? WALK_SCRIPTS : meta.stall ? ['market/season.js', 'market/street-scene.js', 'market/stall.js'] : []).map((s) => `<script src="{{root}}assets/js/${s}?v=${ver('js/' + s)}"></script>`),
     meta.module ? `<script type="module" src="{{root}}assets/js/app/${meta.module}?v=${APP_V}"></script>` : '',
     (meta.inlineScript || '').replace(/(\/assets\/js\/app\/[\w-]+\.js)/g, `$1?v=${APP_V}`)
   ].join('\n');

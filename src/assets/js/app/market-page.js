@@ -22,6 +22,7 @@ async function start() {
     if (msg) { msg.hidden = false; msg.textContent = err.message; }
     data = { businesses: [], featured: [] };
   }
+  if (window.TH.applySeason) window.TH.applySeason(data.season); // the approved seasonal look
   const all = data.businesses.map(forStall);
   const byId = new Map(all.map((b) => [b.id, b]));
   const featured = data.featured.map((id) => byId.get(id)).filter(Boolean);

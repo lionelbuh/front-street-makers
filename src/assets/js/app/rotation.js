@@ -147,3 +147,24 @@ export function streetPlan(featuredCount, slots = STREET_SLOTS) {
   for (let i = 0; i < slots; i++) plan.push(openAt.has(i) ? null : next++);
   return plan;
 }
+
+/* Seasonal look of the street: what the admin has approved (shared by the API and the site).
+   approved: { themeId: version } for each approved theme; override: null (follow the
+   calendar), 'classic' (no seasonal theme) or a theme id; previous: the state before the
+   last change, for "back to the previous design". */
+export const SEASON_IDS = ['fresh', 'spring', 'summer', 'autumn', 'christmas'];
+export const DEFAULT_SEASON = Object.freeze({ approved: {}, override: null, by: '', at: '' });
+export function normalizeSeason(s, keepPrevious = true) {
+  const src = s && typeof s === 'object' ? s : {};
+  const approved = {};
+  if (src.approved && typeof src.approved === 'object') {
+    for (const id of SEASON_IDS) {
+      const v = src.approved[id];
+      if (typeof v === 'string' && /^[a-z0-9]{1,16}$/.test(v)) approved[id] = v;
+    }
+  }
+  const override = src.override === 'classic' || SEASON_IDS.includes(src.override) ? src.override : null;
+  const out = { approved, override, at: typeof src.at === 'string' ? src.at.slice(0, 40) : '' };
+  if (keepPrevious && src.previous) out.previous = normalizeSeason(src.previous, false);
+  return out;
+}
